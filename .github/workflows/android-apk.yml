@@ -1,0 +1,84 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build Signed Release APK
+        run: |
+          GRADLEW_PATH=$(find . -maxdepth 3 -name "gradlew" | head -n 1)
+          if [ -z "$GRADLEW_PATH" ]; then
+            echo "gradlew not found in repository"
+            exit 1
+          fi
+          ANDROID_ROOT=$(dirname "$GRADLEW_PATH")
+          cd "$ANDROID_ROOT"
+          chmod +x gradlew
+
+          KEYSTORE_FILE="$PWD/sy-release.jks"
+          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$KEYSTORE_FILE"
+            STORE_PASS="${{ secrets.STORE_PASSWORD }}"
+            KEY_ALIAS="${{ secrets.KEY_ALIAS }}"
+            KEY_PASS="${{ secrets.KEY_PASSWORD }}"
+          else
+            STORE_PASS="syerp1234"
+            KEY_ALIAS="syerpkey"
+            KEY_PASS="syerp1234"
+            keytool -genkey -v -keystore "$KEYSTORE_FILE" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias "$KEY_ALIAS" -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
+              -dname "CN=SY Construction ERP, OU=IT, O=Technexa, L=Lahore, ST=Punjab, C=PK"
+          fi
+
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file="$KEYSTORE_FILE" \
+            -Pandroid.injected.signing.store.password="$STORE_PASS" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASS"
+
+          APK_FOUND=$(find "$PWD" -path "*/build/outputs/apk/release/*.apk" | head -n 1)
+          if [ -z "$APK_FOUND" ]; then
+            echo "Release APK not found after assembleRelease"
+            exit 1
+          fi
+          mkdir -p "$GITHUB_WORKSPACE/dist-apk"
+          cp "$APK_FOUND" "$GITHUB_WORKSPACE/dist-apk/SY-Construction-ERP.apk"
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SY-Construction-ERP-APK
+          path: dist-apk/SY-Construction-ERP.apk
+
+      - name: Publish to GitHub Release (on v* tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist-apk/SY-Construction-ERP.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
