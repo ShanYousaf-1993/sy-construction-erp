@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">SY Construction ERP</string>
+    <string name="app_full_title">SY Construction &amp; Real Estate ERP</string>
+    <string name="login_subtitle">Site Cash, Material Khata, Labor Hazri &amp; BOQ</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_ledger">Ledger</string>
+    <string name="nav_khata">Khata</string>
+    <string name="nav_labor">Labor</string>
+    <string name="nav_boq_plot">BOQ &amp; Plot</string>
+    <string name="sync_now">Sync Now</string>
+    <string name="admin_settings">Admin Settings</string>
+    <string name="logout">Logout</string>
+</resources>

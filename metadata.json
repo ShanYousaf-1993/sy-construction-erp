@@ -1,0 +1,6 @@
+{
+  "name": "SY Construction ERP",
+  "description": "Mobile-first Pakistani Construction & Real Estate ERP with offline-first Room storage, Google Sheets two-way sync, bilingual English/Roman Urdu UI, Cashflow Dashboard, Material Khata, Labor Hazri, BOQ Cost Estimator, and Plot Partnership Ledger.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
