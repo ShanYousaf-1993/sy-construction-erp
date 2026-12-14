@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - main
-    tags:
-      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -72,10 +70,12 @@ jobs:
           name: SY-Construction-ERP-APK
           path: dist-apk/SY-Construction-ERP.apk
 
-      - name: Publish to GitHub Release (on v* tag)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Auto-Publish Latest Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: latest
+          name: SY Construction ERP (Latest)
           files: dist-apk/SY-Construction-ERP.apk
+          prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
