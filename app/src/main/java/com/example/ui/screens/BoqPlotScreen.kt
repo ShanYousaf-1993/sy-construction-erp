@@ -71,7 +71,6 @@ import com.example.ui.theme.MonoFontFamily
 import com.example.ui.theme.OnAmberContainer
 import com.example.ui.theme.PendingAmber
 import com.example.ui.theme.SurplusGreen
-import com.example.ui.theme.TealPrimary
 import java.util.Locale
 
 @Composable
@@ -162,7 +161,7 @@ fun BoqPlotScreen(
                                     Text(
                                         text = "Covered Area: ${project.coveredAreaSqFt.toInt()} Sq.Ft.",
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = TealPrimary
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                     Text(
                                         text = "${project.plotSizeMarla.toInt()} Marla",
@@ -186,7 +185,7 @@ fun BoqPlotScreen(
                                 EstimatorLine(
                                     label = "Total Estimated Budget",
                                     value = PkrFormatter.format(project.totalEstBudgetPkr),
-                                    valueColor = TealPrimary
+                                    valueColor = MaterialTheme.colorScheme.primary
                                 )
                                 EstimatorLine(
                                     label = "Actual Spent to Date",
@@ -241,7 +240,7 @@ fun BoqPlotScreen(
                         PlotSummaryTile(
                             label = "Land & Transfer",
                             value = PkrFormatter.formatCompact(landTotal),
-                            color = TealPrimary,
+                            color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f)
                         )
                         PlotSummaryTile(
@@ -282,8 +281,8 @@ fun BoqPlotScreen(
                 onClick = {
                     if (effectiveSubTab == 0) showBoqDialog = true else showPlotDialog = true
                 },
-                containerColor = TealPrimary,
-                contentColor = Color.White,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 icon = { Icon(Icons.Filled.Add, contentDescription = "Add Entry") },
                 text = {
                     Text(
@@ -351,7 +350,7 @@ private fun BoqItemCard(
     val barColor = when {
         boq.variancePkr < 0.0 -> DeficitRed
         progress >= 0.9f -> PendingAmber
-        else -> TealPrimary
+        else -> MaterialTheme.colorScheme.primary
     }
 
     Card(
@@ -371,7 +370,7 @@ private fun BoqItemCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(entity.boqId, style = MaterialTheme.typography.labelSmall, color = TealPrimary)
+                    Text(entity.boqId, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                     StatusPill(
                         text = entity.phase,
                         containerColor = AmberContainer,
@@ -423,8 +422,8 @@ private fun BoqItemCard(
                     MonoPkrText(PkrFormatter.formatCompact(entity.budgetedCostPkr), fontSizeSp = 12)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Actual Spent", style = MaterialTheme.typography.labelMedium, color = TealPrimary)
-                    MonoPkrText(PkrFormatter.formatCompact(boq.actualSpentPkr), color = TealPrimary, fontSizeSp = 12)
+                    Text("Actual Spent", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    MonoPkrText(PkrFormatter.formatCompact(boq.actualSpentPkr), color = MaterialTheme.colorScheme.primary, fontSizeSp = 12)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text("Variance", style = MaterialTheme.typography.labelMedium, color = if (boq.variancePkr >= 0) SurplusGreen else DeficitRed)
@@ -482,7 +481,7 @@ private fun PlotRecordCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(record.recordId, style = MaterialTheme.typography.labelSmall, color = TealPrimary)
+                    Text(record.recordId, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                     StatusPill(
                         text = record.entryCategory,
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -508,7 +507,7 @@ private fun PlotRecordCard(
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    MonoPkrText(PkrFormatter.format(record.amountPkr), color = TealPrimary, fontSizeSp = 14)
+                    MonoPkrText(PkrFormatter.format(record.amountPkr), color = MaterialTheme.colorScheme.primary, fontSizeSp = 14)
                     if (record.sharePercentage > 0.0) {
                         val displayPct = if (record.sharePercentage <= 1.0) {
                             record.sharePercentage * 100.0
@@ -600,7 +599,10 @@ private fun AddBoqDialog(
                     }
                     onSave(phase, head, q, unit.ifBlank { "Nos" }, r)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = TealPrimary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) { Text("Save BOQ") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
@@ -693,7 +695,10 @@ private fun AddPlotDialog(
                     }
                     onSave(date, cat, stakeholder, pct, amt, mode, refNo, notes)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = TealPrimary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) { Text("Save Record") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }

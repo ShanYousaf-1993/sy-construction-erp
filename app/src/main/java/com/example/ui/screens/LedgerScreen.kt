@@ -66,7 +66,6 @@ import com.example.ui.components.MonoPkrText
 import com.example.ui.components.StatusPillForKeyword
 import com.example.ui.theme.DeficitRed
 import com.example.ui.theme.SurplusGreen
-import com.example.ui.theme.TealPrimary
 
 @Composable
 fun LedgerScreen(
@@ -183,8 +182,8 @@ fun LedgerScreen(
                 editingEntry = null
                 showAddDialog = true
             },
-            containerColor = TealPrimary,
-            contentColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
             icon = { Icon(Icons.Filled.Add, contentDescription = "Add Ledger Entry") },
             text = { Text("+ Quick Entry", fontWeight = FontWeight.Bold) },
             modifier = Modifier
@@ -245,7 +244,7 @@ private fun LedgerItemCard(
                     Text(
                         text = entry.txnId,
                         style = MaterialTheme.typography.labelSmall,
-                        color = TealPrimary
+                        color = MaterialTheme.colorScheme.primary
                     )
                     StatusPillForKeyword(status = entry.approvalStatus)
                 }
@@ -308,7 +307,7 @@ private fun LedgerItemCard(
                         Icon(
                             Icons.Filled.Edit,
                             contentDescription = "Edit Transaction",
-                            tint = TealPrimary
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                     IconButton(onClick = onDelete) {
@@ -493,7 +492,10 @@ private fun LedgerEntryDialog(
                     }
                     onSave(date, type, category, description, paymentAccount, paymentMode, amt, vendorNotes)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
                 modifier = Modifier.testTag("save_ledger_button")
             ) {
                 Text("Save Entry")

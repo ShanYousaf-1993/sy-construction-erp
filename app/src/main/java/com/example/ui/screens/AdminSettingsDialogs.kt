@@ -60,7 +60,6 @@ import com.example.ui.components.StatusPillForKeyword
 import com.example.ui.theme.DeficitRed
 import com.example.ui.theme.MonoFontFamily
 import com.example.ui.theme.SurplusGreen
-import com.example.ui.theme.TealPrimary
 
 @Composable
 fun AdminSettingsDialog(
@@ -202,7 +201,10 @@ fun AdminSettingsDialog(
                             onSyncNow()
                         },
                         enabled = !uiState.isSyncing,
-                        colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
                         modifier = Modifier
                             .weight(1f)
                             .testTag("sync_now_button")
@@ -211,7 +213,7 @@ fun AdminSettingsDialog(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(15.dp),
                                 strokeWidth = 2.dp,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         } else {
                             Icon(Icons.Filled.CloudSync, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -232,7 +234,7 @@ fun AdminSettingsDialog(
                     Text(
                         text = "Team & Users (${uiState.users.size})",
                         style = MaterialTheme.typography.titleSmall,
-                        color = TealPrimary
+                        color = MaterialTheme.colorScheme.primary
                     )
                     TextButton(
                         onClick = {
@@ -285,7 +287,7 @@ fun AdminSettingsDialog(
                                     showUserEditor = true
                                 }
                             ) {
-                                Icon(Icons.Filled.Edit, contentDescription = "Edit User", tint = TealPrimary)
+                                Icon(Icons.Filled.Edit, contentDescription = "Edit User", tint = MaterialTheme.colorScheme.primary)
                             }
                             if (user.userId != uiState.currentUser?.userId) {
                                 IconButton(onClick = { onDeleteUser(user.userId) }) {
@@ -422,7 +424,10 @@ private fun UserEditorDialog(
                     }
                     onSave(name, phone, role, pin, assignedProject, status)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = TealPrimary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) { Text("Save User") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
@@ -559,7 +564,10 @@ fun NewProjectDialog(
                     }
                     onSaveProject(name, location, m, area, g, f, status)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = TealPrimary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) { Text("Create Project") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }

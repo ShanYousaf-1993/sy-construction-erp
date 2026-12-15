@@ -399,15 +399,15 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
         val cleanPin = pin.trim()
 
         if (cleanName.length < 2) {
-            _loginError.value = "Apna poora naam darj karein (Enter your full name)."
+            _loginError.value = "Please enter your full name."
             return
         }
         if (cleanPhone.length < 10) {
-            _loginError.value = "Sahi mobile number darj karein (e.g. 03234817434)."
+            _loginError.value = "Please enter a valid mobile number (e.g. 03234817434)."
             return
         }
         if (cleanPin.length < 4) {
-            _loginError.value = "Apna 4-digit PIN code darj karein."
+            _loginError.value = "Please enter your 4 to 6 digit PIN code."
             return
         }
 
@@ -418,17 +418,17 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         if (matched == null) {
-            _loginError.value = "Invalid Name, Number, or PIN. Sheet ke Users tab ke mutabiq details check karein."
+            _loginError.value = "Invalid name, phone number, or PIN. Please check your account details or tap Sync."
             return
         }
 
         if (ErpUserStatuses.isPending(matched.status)) {
-            _loginError.value = "Account Pending Approval — Owner/Admin ne abhi aapka account Active nahi kiya."
+            _loginError.value = "Account pending approval. Please wait for the Admin/Owner to activate your account."
             return
         }
 
         if (!ErpUserStatuses.isActive(matched.status)) {
-            _loginError.value = "Account Non Active — Admin ne aapka access band kiya hua hai."
+            _loginError.value = "Account inactive. Please contact the Admin/Owner to restore access."
             return
         }
 
@@ -443,6 +443,11 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
                 repository.setActiveProjectId(matched.assignedProjectId)
             }
             _selectedTab.value = ErpNavTab.DASHBOARD
+            if (networkMonitor.checkCurrentConnectivity() && !_isSyncing.value) {
+                _isSyncing.value = true
+                repository.syncNow()
+                _isSyncing.value = false
+            }
         }
     }
 
@@ -456,19 +461,19 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
         val cleanPin = pin.trim()
 
         if (cleanName.length < 2) {
-            _loginError.value = "Apna poora naam likhein (Enter full name)."
+            _loginError.value = "Please enter your full name."
             return
         }
         if (cleanPhone.length < 10) {
-            _loginError.value = "Valid Pakistani mobile number darj karein (10-11 digits)."
+            _loginError.value = "Please enter a valid mobile number (10–11 digits)."
             return
         }
         if (cleanPin.length < 4) {
-            _loginError.value = "Kam az kam 4-digit PIN set karein."
+            _loginError.value = "Please choose a PIN code of at least 4 digits."
             return
         }
         if (cleanPin != confirmPin.trim()) {
-            _loginError.value = "PIN aur Confirm PIN match nahi kar rahe."
+            _loginError.value = "PIN and Confirm PIN do not match."
             return
         }
 
@@ -476,7 +481,7 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
             normalizePhone(it.phone) == cleanPhone
         }
         if (duplicate != null) {
-            _loginError.value = "Yeh phone number pehle se registered hai (${duplicate.status}). Login tab use karein."
+            _loginError.value = "This phone number is already registered (${duplicate.status}). Please sign in."
             return
         }
 
@@ -494,12 +499,12 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
                 phone = formattedPhone,
                 role = ErpRoles.SITE_SUPERVISOR,
                 pin = cleanPin,
-                assignedProjectId = uiState.value.allProjects.firstOrNull()?.projectId ?: "PRJ-001",
+                assignedProjectId = uiState.value.allProjects.firstOrNull()?.projectId ?: "ALL",
                 status = ErpUserStatuses.PENDING
             )
-            repository.upsertUser(newUser)
+            val syncMsg = repository.upsertUser(newUser)
             _signUpNotice.value =
-                "Account Created ($newId)! Status: Pending. Owner/Admin aapka Role tag kar ke Status 'Active' karein ge, phir aap Login kar sakte hain."
+                "Account created ($newId) with status Pending ($syncMsg). Once the Owner/Admin activates your role, you can sign in."
         }
     }
 
@@ -676,7 +681,10 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
         vendorNotes: String
     ) {
         val state = uiState.value
-        val projectId = state.activeProject?.projectId ?: return
+        val projectId = state.activeProject?.projectId ?: run {
+            _snackbarMessage.value = "Create a project first before logging transactions."
+            return
+        }
         val user = state.currentUser ?: return
         viewModelScope.launch {
             val allLedgerIds = db.erpDao().getAllLedger().map { it.txnId }
@@ -730,7 +738,10 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
         paidAmountPkr: Double,
         notes: String
     ) {
-        val projectId = uiState.value.activeProject?.projectId ?: return
+        val projectId = uiState.value.activeProject?.projectId ?: run {
+            _snackbarMessage.value = "Create a project first before logging material deliveries."
+            return
+        }
         viewModelScope.launch {
             val allIds = db.erpDao().getAllMaterialKhata().map { it.entryId }
             val entryId = existingEntryId ?: nextId("MAT", allIds, 101, 3)
@@ -821,7 +832,10 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
         paidPkr: Double,
         workDescription: String
     ) {
-        val projectId = uiState.value.activeProject?.projectId ?: return
+        val projectId = uiState.value.activeProject?.projectId ?: run {
+            _snackbarMessage.value = "Create a project first before logging labor attendance."
+            return
+        }
         viewModelScope.launch {
             val allIds = db.erpDao().getAllLaborLogs().map { it.logId }
             val logId = existingLogId ?: nextId("LAB", allIds, 101, 3)
@@ -871,7 +885,10 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
         unit: String,
         estimatedRatePkr: Double
     ) {
-        val projectId = uiState.value.activeProject?.projectId ?: return
+        val projectId = uiState.value.activeProject?.projectId ?: run {
+            _snackbarMessage.value = "Create a project first before adding BOQ items."
+            return
+        }
         viewModelScope.launch {
             val allIds = db.erpDao().getAllBoqItems().map { it.boqId }
             val boqId = existingBoqId ?: nextId("BOQ", allIds, 101, 3)
@@ -916,7 +933,10 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
         notes: String
     ) {
         if (!uiState.value.isAdmin) return
-        val projectId = uiState.value.activeProject?.projectId ?: return
+        val projectId = uiState.value.activeProject?.projectId ?: run {
+            _snackbarMessage.value = "Create a project first before adding plot records."
+            return
+        }
         viewModelScope.launch {
             val allIds = db.erpDao().getAllPlotLedger().map { it.recordId }
             val recordId = existingRecordId ?: nextId("PLT", allIds, 101, 3)

@@ -70,7 +70,6 @@ import com.example.ui.theme.PendingAmber
 import com.example.ui.theme.PendingBg
 import com.example.ui.theme.SurplusBg
 import com.example.ui.theme.SurplusGreen
-import com.example.ui.theme.TealPrimary
 
 @Composable
 fun LaborThekedarScreen(
@@ -114,7 +113,7 @@ fun LaborThekedarScreen(
                     LaborSummaryCard(
                         title = "Total Payable",
                         value = PkrFormatter.formatCompact(uiState.totalLaborPayable),
-                        color = TealPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f)
                     )
                     LaborSummaryCard(
@@ -153,8 +152,8 @@ fun LaborThekedarScreen(
 
         ExtendedFloatingActionButton(
             onClick = { showAddDialog = true },
-            containerColor = TealPrimary,
-            contentColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
             icon = { Icon(Icons.Filled.Add, contentDescription = "Mark Hazri") },
             text = { Text("+ Mark Hazri", fontWeight = FontWeight.Bold) },
             modifier = Modifier
@@ -204,7 +203,10 @@ fun LaborThekedarScreen(
                             payTarget = null
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = TealPrimary)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
                 ) {
                     Text("Record Payment")
                 }
@@ -283,7 +285,7 @@ private fun LaborLogCard(
                     Text(
                         text = entry.logId,
                         style = MaterialTheme.typography.labelSmall,
-                        color = TealPrimary
+                        color = MaterialTheme.colorScheme.primary
                     )
                     StatusPill(
                         text = entry.roleType,
@@ -328,7 +330,7 @@ private fun LaborLogCard(
             ) {
                 Column {
                     Text("Payable", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    MonoPkrText(PkrFormatter.format(entry.totalPayablePkr), color = TealPrimary, fontSizeSp = 13)
+                    MonoPkrText(PkrFormatter.format(entry.totalPayablePkr), color = MaterialTheme.colorScheme.primary, fontSizeSp = 13)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Paid", style = MaterialTheme.typography.labelMedium, color = SurplusGreen)
@@ -352,7 +354,10 @@ private fun LaborLogCard(
                 if (entry.balancePkr > 0.0) {
                     Button(
                         onClick = onPayBalanceClick,
-                        colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         Icon(Icons.Filled.Payments, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -528,7 +533,10 @@ private fun AddLaborDialog(
                     }
                     onSave(date, name, roleType, hazri, rate, paid, desc)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = TealPrimary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
                 Text("Save Hazri")
             }

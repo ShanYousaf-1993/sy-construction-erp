@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.AddBusiness
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Block
@@ -88,6 +89,7 @@ fun DashboardScreen(
     onApproveEntry: (CashExpenseEntity) -> Unit,
     onDeleteEntry: (String) -> Unit,
     onApprovePendingUser: (user: UserEntity, role: String, status: String, projectId: String) -> Unit,
+    onNewProjectClick: () -> Unit,
     onCheckUpdates: () -> Unit,
     onDownloadUpdate: () -> Unit
 ) {
@@ -100,7 +102,7 @@ fun DashboardScreen(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Active Project Strip
+        // Active Project Strip or Clean Empty-Project Callout
         if (project != null) {
             item {
                 Surface(
@@ -134,6 +136,54 @@ fun DashboardScreen(
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         )
+                    }
+                }
+            }
+        } else {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.5.dp, GoldHighlight.copy(alpha = 0.65f))
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "No Projects in Google Sheet Yet",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = if (uiState.isAdmin) {
+                                "Your Google Sheet Projects tab is currently empty. Create your first project below and it will sync directly to Google Sheets."
+                            } else {
+                                "No active projects have been added to Google Sheets yet. Please ask your Admin to add a project."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (uiState.isAdmin) {
+                            Button(
+                                onClick = onNewProjectClick,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.testTag("create_first_project_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.AddBusiness,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Create First Project", fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
                 }
             }

@@ -222,7 +222,7 @@ fun StickyErpTopBar(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = activeProject?.projectName ?: "No Project",
+                                text = activeProject?.projectName ?: "No Projects Yet",
                                 style = MaterialTheme.typography.labelLarge.copy(color = Color.White),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -401,7 +401,10 @@ fun AppVersionFooterCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Icon(
                         imageVector = Icons.Filled.SystemUpdate,
                         contentDescription = "App Version",
@@ -409,19 +412,24 @@ fun AppVersionFooterCard(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "SY Construction ERP · v${updateInfo.currentVersion} (Build ${updateInfo.versionCode})",
-                            style = MaterialTheme.typography.titleSmall
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Latest Sheet Version: v${updateInfo.latestVersion}" +
-                                if (updateInfo.lastUpdated.isNotBlank()) " · Updated ${updateInfo.lastUpdated}" else "",
+                            text = "Latest Sheet: v${updateInfo.latestVersion}" +
+                                if (updateInfo.lastUpdated.isNotBlank()) " · ${updateInfo.lastUpdated}" else "",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 StatusPill(
                     text = if (updateInfo.isUpdateAvailable) "UPDATE" else "UP TO DATE",
                     containerColor = if (updateInfo.isUpdateAvailable) PendingBg else SurplusBg,
@@ -454,7 +462,10 @@ fun AppVersionFooterCard(
                 if (updateInfo.isUpdateAvailable && updateInfo.downloadUrl.startsWith("https://")) {
                     Button(
                         onClick = onDownloadUpdate,
-                        colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         modifier = Modifier
                             .weight(1f)

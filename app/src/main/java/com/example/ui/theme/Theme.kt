@@ -11,25 +11,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 private val LightColorScheme = lightColorScheme(
-    primary = NavyPrimary,
+    primary = ObsidianPrimary,
     onPrimary = Color.White,
-    primaryContainer = NavyContainer,
-    onPrimaryContainer = OnNavyContainer,
-    secondary = AmberSecondary,
-    onSecondary = Color.White,
-    secondaryContainer = AmberContainer,
-    onSecondaryContainer = OnAmberContainer,
+    primaryContainer = TealContainer,
+    onPrimaryContainer = OnTealContainer,
+    secondary = ChampagneGold,
+    onSecondary = Color(0xFF1C1408),
+    secondaryContainer = GoldContainer,
+    onSecondaryContainer = OnGoldContainer,
     tertiary = SurplusGreen,
     onTertiary = Color.White,
     tertiaryContainer = SurplusBg,
     onTertiaryContainer = SurplusGreen,
-    background = ConcreteBg,
+    background = LimestoneBg,
     onBackground = InkCharcoal,
-    surface = CardWhite,
+    surface = CardIvory,
     onSurface = InkCharcoal,
-    surfaceVariant = SlateSurfaceVariant,
-    onSurfaceVariant = SlateMuted,
-    outline = SlateOutline,
+    surfaceVariant = StoneSurfaceVariant,
+    onSurfaceVariant = StoneMuted,
+    outline = StoneOutline,
     error = DeficitRed,
     onError = Color.White,
     errorContainer = DeficitBg,
@@ -37,14 +37,14 @@ private val LightColorScheme = lightColorScheme(
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = DarkPrimaryAccent,
-    onPrimary = DarkOnPrimary,
-    primaryContainer = DarkPrimaryContainer,
-    onPrimaryContainer = TealLight,
-    secondary = DarkAmber,
-    onSecondary = OnAmberContainer,
-    secondaryContainer = Color(0xFF451A03),
-    onSecondaryContainer = AmberContainer,
+    primary = DarkGoldPrimary,
+    onPrimary = DarkOnGold,
+    primaryContainer = DarkGoldContainer,
+    onPrimaryContainer = Color(0xFFFDE68A),
+    secondary = DarkCopper,
+    onSecondary = Color(0xFF1F0E04),
+    secondaryContainer = Color(0xFF3E2212),
+    onSecondaryContainer = Color(0xFFFED7AA),
     tertiary = Color(0xFF34D399),
     onTertiary = Color(0xFF042F2E),
     tertiaryContainer = Color(0xFF064E3B),
@@ -71,7 +71,7 @@ val ErpShapes = Shapes(
 
 @Composable
 fun SYConstructionErpTheme(
-    themeMode: String = "system",
+    themeMode: String = "light",
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (themeMode.lowercase()) {

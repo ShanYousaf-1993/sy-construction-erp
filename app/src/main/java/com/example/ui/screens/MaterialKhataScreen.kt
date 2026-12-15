@@ -63,7 +63,6 @@ import com.example.ui.theme.DeficitBg
 import com.example.ui.theme.DeficitRed
 import com.example.ui.theme.MonoFontFamily
 import com.example.ui.theme.SurplusGreen
-import com.example.ui.theme.TealPrimary
 
 @Composable
 fun MaterialKhataScreen(
@@ -116,7 +115,7 @@ fun MaterialKhataScreen(
                     KhataSummaryTile(
                         label = "Total Billed",
                         value = PkrFormatter.formatCompact(uiState.totalMaterialBilled),
-                        color = TealPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f)
                     )
                     KhataSummaryTile(
@@ -155,8 +154,8 @@ fun MaterialKhataScreen(
 
         ExtendedFloatingActionButton(
             onClick = { showAddDialog = true },
-            containerColor = TealPrimary,
-            contentColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
             icon = { Icon(Icons.Filled.Add, contentDescription = "Log Material Delivery") },
             text = { Text("+ Log Material", fontWeight = FontWeight.Bold) },
             modifier = Modifier
@@ -243,7 +242,7 @@ private fun MaterialKhataCard(
                     Text(
                         text = item.entryId,
                         style = MaterialTheme.typography.labelSmall,
-                        color = TealPrimary
+                        color = MaterialTheme.colorScheme.primary
                     )
                     StatusPillForKeyword(status = item.paymentStatus)
                 }
@@ -312,7 +311,10 @@ private fun MaterialKhataCard(
                 if (item.remainingUdhaarPkr > 0.0) {
                     Button(
                         onClick = onRecordPaymentClick,
-                        colors = ButtonDefaults.buttonColors(containerColor = TealPrimary),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         modifier = Modifier.testTag("pay_udhaar_${item.entryId}")
                     ) {
@@ -476,7 +478,10 @@ private fun AddMaterialDialog(
                     }
                     onSave(date, supplier, item, qty, unit, rate, paid, notes)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = TealPrimary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
                 Text("Save Khata")
             }
@@ -570,7 +575,10 @@ private fun RecordUdhaarPaymentDialog(
                     }
                     onConfirm(amt, alsoLogLedger, account, mode, category)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = TealPrimary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
                 Text("Confirm Payment")
             }

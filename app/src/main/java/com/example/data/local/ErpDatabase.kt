@@ -27,7 +27,7 @@ import com.example.data.model.UserEntity
         PlotPartnershipEntity::class,
         OfflineSyncQueueEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class ErpDatabase : RoomDatabase() {
@@ -52,29 +52,15 @@ abstract class ErpDatabase : RoomDatabase() {
     }
 }
 
+/**
+ * Only seeds minimal offline fallback App_Config & Admin User if the database is brand new
+ * before the first live Google Sheets sync completes. Never seeds fake sample projects or ledgers.
+ */
 suspend fun ErpDao.seedStarterDataIfEmpty() {
     if (getAllAppConfig().isEmpty()) {
         upsertAppConfigs(StarterData.appConfig)
     }
-    if (getAllProjects().isEmpty()) {
-        upsertProjects(StarterData.projects)
-    }
     if (getAllUsers().isEmpty()) {
         upsertUsers(StarterData.users)
-    }
-    if (getAllLedger().isEmpty()) {
-        upsertLedgerEntries(StarterData.ledgerEntries)
-    }
-    if (getAllMaterialKhata().isEmpty()) {
-        upsertMaterialEntries(StarterData.materialKhata)
-    }
-    if (getAllLaborLogs().isEmpty()) {
-        upsertLaborLogs(StarterData.laborLogs)
-    }
-    if (getAllBoqItems().isEmpty()) {
-        upsertBoqItems(StarterData.boqItems)
-    }
-    if (getAllPlotLedger().isEmpty()) {
-        upsertPlotEntries(StarterData.plotPartnershipLedger)
     }
 }

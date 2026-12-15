@@ -195,8 +195,8 @@ interface ErpDao {
             clearAppConfig()
             upsertAppConfigs(appConfig)
         }
+        clearProjects()
         if (projects.isNotEmpty()) {
-            clearProjects()
             upsertProjects(projects)
         }
         if (users.isNotEmpty()) {
@@ -204,14 +204,14 @@ interface ErpDao {
             upsertUsers(users)
         }
         clearLedger()
-        upsertLedgerEntries(ledger)
+        if (ledger.isNotEmpty()) upsertLedgerEntries(ledger)
         clearMaterialKhata()
-        upsertMaterialEntries(material)
+        if (material.isNotEmpty()) upsertMaterialEntries(material)
         clearLaborLogs()
-        upsertLaborLogs(labor)
+        if (labor.isNotEmpty()) upsertLaborLogs(labor)
         clearBoqItems()
-        upsertBoqItems(boq)
+        if (boq.isNotEmpty()) upsertBoqItems(boq)
         clearPlotLedger()
-        upsertPlotEntries(plot)
+        if (plot.isNotEmpty()) upsertPlotEntries(plot)
     }
 }

@@ -61,25 +61,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.ui.AppUpdateInfo
-import com.example.ui.components.AppVersionFooterCard
 import com.example.ui.theme.DeficitBg
 import com.example.ui.theme.DeficitRed
 import com.example.ui.theme.GoldHighlight
-import com.example.ui.theme.NavyDeep
-import com.example.ui.theme.NavyPrimary
+import com.example.ui.theme.ObsidianDeep
+import com.example.ui.theme.ObsidianPrimary
 import com.example.ui.theme.SurplusBg
 import com.example.ui.theme.SurplusGreen
 
 @Composable
 fun LoginScreen(
-    updateInfo: AppUpdateInfo,
     isDarkTheme: Boolean,
     isSyncing: Boolean,
     lastSyncedAt: String,
@@ -89,11 +88,9 @@ fun LoginScreen(
     onLoginWithCredentials: (name: String, phone: String, pin: String) -> Unit,
     onSignUpUser: (name: String, phone: String, pin: String, confirmPin: String) -> Unit,
     onSyncNow: () -> Unit,
-    onCheckUpdates: () -> Unit,
-    onDownloadUpdate: () -> Unit,
     onClearMessages: () -> Unit
 ) {
-    // 0 = Login, 1 = Sign Up
+    // 0 = Sign In, 1 = Sign Up
     var authTab by remember { mutableIntStateOf(0) }
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -113,11 +110,11 @@ fun LoginScreen(
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
         ) {
-            // Luxury Architectural Hero Banner
+            // Luxury Architectural Obsidian & Gold Hero Banner
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(238.dp)
+                    .height(236.dp)
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.img_site_hero_1797253730170),
@@ -131,9 +128,9 @@ fun LoginScreen(
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    NavyDeep.copy(alpha = 0.72f),
-                                    NavyPrimary.copy(alpha = 0.68f),
-                                    NavyDeep.copy(alpha = 0.96f)
+                                    ObsidianDeep.copy(alpha = 0.72f),
+                                    ObsidianPrimary.copy(alpha = 0.68f),
+                                    ObsidianDeep.copy(alpha = 0.96f)
                                 )
                             )
                         )
@@ -152,9 +149,9 @@ fun LoginScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
-                            color = Color.White.copy(alpha = 0.14f),
+                            color = Color.White.copy(alpha = 0.12f),
                             shape = RoundedCornerShape(999.dp),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+                            border = BorderStroke(1.dp, GoldHighlight.copy(alpha = 0.42f)),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
                                 .clickable(enabled = !isSyncing) { onSyncNow() }
@@ -173,7 +170,7 @@ fun LoginScreen(
                                 } else {
                                     Icon(
                                         imageVector = if (lastSyncedAt.isNotBlank()) Icons.Filled.CloudDone else Icons.Filled.CloudSync,
-                                        contentDescription = "Sync Users from Sheet",
+                                        contentDescription = "Sync Sheet",
                                         tint = GoldHighlight,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -191,9 +188,9 @@ fun LoginScreen(
                         }
 
                         Surface(
-                            color = Color.White.copy(alpha = 0.14f),
+                            color = Color.White.copy(alpha = 0.12f),
                             shape = RoundedCornerShape(999.dp),
-                            border = BorderStroke(1.dp, GoldHighlight.copy(alpha = 0.5f))
+                            border = BorderStroke(1.dp, GoldHighlight.copy(alpha = 0.55f))
                         ) {
                             IconButton(
                                 onClick = onToggleTheme,
@@ -213,14 +210,15 @@ fun LoginScreen(
 
                     Column {
                         Surface(
-                            color = GoldHighlight.copy(alpha = 0.2f),
+                            color = GoldHighlight.copy(alpha = 0.18f),
                             shape = RoundedCornerShape(6.dp),
-                            border = BorderStroke(1.dp, GoldHighlight.copy(alpha = 0.6f))
+                            border = BorderStroke(1.dp, GoldHighlight.copy(alpha = 0.65f))
                         ) {
                             Text(
-                                text = "PAKISTAN CONSTRUCTION & REAL ESTATE SUITE",
+                                text = "CONSTRUCTION & REAL ESTATE SUITE",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.sp,
                                 color = GoldHighlight,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
@@ -235,24 +233,24 @@ fun LoginScreen(
                         )
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
-                            text = "Site Cash · Material Khata · Labor Hazri · BOQ & Plot",
+                            text = "Projects · Cashflow · Materials · Labor · BOQ",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = Color.White.copy(alpha = 0.85f)
+                                color = Color.White.copy(alpha = 0.82f)
                             )
                         )
                     }
                 }
             }
 
-            // Auth Card (Login & Sign Up)
+            // Auth Card (Clean English Login & Sign Up)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = 16.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    listOf("Login (Dakhal Hon)", "Sign Up (Naya Account)").forEachIndexed { idx, label ->
+                    listOf("Login", "Sign Up").forEachIndexed { idx, label ->
                         SegmentedButton(
                             selected = authTab == idx,
                             onClick = {
@@ -269,9 +267,9 @@ fun LoginScreen(
 
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(22.dp),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
                 ) {
                     AnimatedContent(targetState = authTab, label = "auth_mode_switch") { mode ->
                         Column(
@@ -290,14 +288,14 @@ fun LoginScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Column {
                                     Text(
-                                        text = if (mode == 0) "Staff & Admin Login" else "New Staff Registration",
+                                        text = if (mode == 0) "Staff & Admin Login" else "Create Team Account",
                                         style = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
                                         text = if (mode == 0) {
-                                            "Naam, Mobile Number aur PIN Code se login karein"
+                                            "Sign in with your Name, Phone Number, and PIN"
                                         } else {
-                                            "Sign up ke baad Owner/Admin aapka Role & Status Active karein ge"
+                                            "New accounts require Admin role assignment & activation"
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -311,7 +309,7 @@ fun LoginScreen(
                                     name = it
                                     onClearMessages()
                                 },
-                                label = { Text("Full Name (Poora Naam)") },
+                                label = { Text("Full Name") },
                                 leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
                                 singleLine = true,
                                 modifier = Modifier
@@ -344,7 +342,7 @@ fun LoginScreen(
                                         onClearMessages()
                                     }
                                 },
-                                label = { Text("PIN Code (4-6 Digits)") },
+                                label = { Text("PIN Code (4–6 Digits)") },
                                 leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
                                 visualTransformation = PasswordVisualTransformation(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -417,36 +415,53 @@ fun LoginScreen(
                                     .height(52.dp)
                                     .testTag("auth_submit_button"),
                                 shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary)
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                )
                             ) {
                                 Text(
-                                    text = if (mode == 0) "Login to ERP / Dakhal Hon" else "Submit Sign Up (Pending Approval)",
+                                    text = if (mode == 0) "Sign In" else "Submit Registration",
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    color = Color.White
+                                    fontSize = 15.sp
                                 )
                             }
-
-                            Text(
-                                text = if (mode == 0) {
-                                    "Admin aur Active Staff dono Google Sheet ke Users tab wale Name, Phone aur PIN se login kar sakte hain."
-                                } else {
-                                    "Naya account 'Pending' status ke sath Google Sheet mein save hoga. Owner role tag kar ke 'Active' karein ge."
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
                     }
                 }
 
-                // Version & Release Details Card at bottom of Auth screen
-                AppVersionFooterCard(
-                    updateInfo = updateInfo,
-                    isSyncing = isSyncing,
-                    onCheckUpdates = onCheckUpdates,
-                    onDownloadUpdate = onDownloadUpdate
-                )
+                // Short Classy Brand Slogan Footer (No Version Info on Login Screen)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp, bottom = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(44.dp)
+                            .height(2.dp)
+                            .background(GoldHighlight, RoundedCornerShape(999.dp))
+                    )
+                    Text(
+                        text = "Built with Precision. Managed with Trust.",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontStyle = FontStyle.Italic,
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f)
+                        ),
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "SY CONSTRUCTION & REAL ESTATE",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.6.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }

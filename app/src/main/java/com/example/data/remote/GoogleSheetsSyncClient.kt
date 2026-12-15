@@ -108,9 +108,14 @@ class GoogleSheetsSyncClient {
                 if (!response.isSuccessful) {
                     return@withContext SyncResult.Error("HTTP ${response.code}: Failed to fetch from Google Sheets.")
                 }
-                val body = response.body?.string().orEmpty()
+                val body = response.body?.string().orEmpty().trim()
                 if (body.isBlank()) {
                     return@withContext SyncResult.Error("Empty response from Google Apps Script.")
+                }
+                if (body.startsWith("<") || !body.startsWith("{")) {
+                    return@withContext SyncResult.Error(
+                        "Apps Script returned HTML instead of JSON. Re-deploy Web App with access set to Anyone."
+                    )
                 }
                 val root = JSONObject(body)
                 val status = root.optString("status", "")
@@ -175,15 +180,23 @@ class GoogleSheetsSyncClient {
                     if (!response.isSuccessful) {
                         return@withContext SyncResult.Error("HTTP ${response.code}: Push to Google Sheets failed.")
                     }
-                    val respText = response.body?.string().orEmpty()
-                    if (respText.isNotBlank() && respText.trim().startsWith("{")) {
-                        val obj = JSONObject(respText)
-                        val status = obj.optString("status", "success")
-                        if (status.equals("error", ignoreCase = true)) {
-                            return@withContext SyncResult.Error(
-                                obj.optString("message", "Google Sheets rejected update.")
-                            )
-                        }
+                    val respText = response.body?.string().orEmpty().trim()
+                    if (respText.isBlank()) {
+                        return@withContext SyncResult.Error("Empty response from Google Apps Script doPost().")
+                    }
+                    if (respText.startsWith("<") || !respText.startsWith("{")) {
+                        return@withContext SyncResult.Error(
+                            "Apps Script doPost() returned HTML instead of JSON. Re-deploy Web App with Execute as: Me and Access: Anyone."
+                        )
+                    }
+                    val obj = JSONObject(respText)
+                    val status = obj.optString("status", "")
+                    if (status.equals("error", ignoreCase = true) ||
+                        (!status.equals("success", ignoreCase = true) && !status.equals("ok", ignoreCase = true))
+                    ) {
+                        return@withContext SyncResult.Error(
+                            obj.optString("message", "Google Sheets rejected update (status: $status).")
+                        )
                     }
                     SyncResult.Success(Unit)
                 }

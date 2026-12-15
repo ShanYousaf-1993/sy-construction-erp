@@ -73,7 +73,6 @@ import com.example.ui.screens.LedgerScreen
 import com.example.ui.screens.LoginScreen
 import com.example.ui.screens.MaterialKhataScreen
 import com.example.ui.screens.NewProjectDialog
-import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.SYConstructionErpTheme
 
 class MainActivity : ComponentActivity() {
@@ -206,7 +205,10 @@ fun SyConstructionErpApp(
                 if (updateInfo.downloadUrl.startsWith("https://")) {
                     Button(
                         onClick = openDownloadUrl,
-                        colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
                         modifier = Modifier.testTag("auto_update_download_button")
                     ) {
                         Text("Download Latest APK")
@@ -226,7 +228,6 @@ fun SyConstructionErpApp(
     val currentUser = uiState.currentUser
     if (currentUser == null) {
         LoginScreen(
-            updateInfo = uiState.appUpdateInfo,
             isDarkTheme = isDarkEffective,
             isSyncing = uiState.isSyncing,
             lastSyncedAt = uiState.settings.lastSyncedAt,
@@ -236,11 +237,6 @@ fun SyConstructionErpApp(
             onLoginWithCredentials = { n, p, pin -> viewModel.loginWithCredentials(n, p, pin) },
             onSignUpUser = { n, p, pin, confirm -> viewModel.signUpUser(n, p, pin, confirm) },
             onSyncNow = { viewModel.syncNow() },
-            onCheckUpdates = {
-                dismissedOptionalUpdate = false
-                viewModel.checkForUpdates()
-            },
-            onDownloadUpdate = openDownloadUrl,
             onClearMessages = { viewModel.clearLoginError() }
         )
         return
@@ -365,6 +361,7 @@ fun SyConstructionErpApp(
                             onApprovePendingUser = { user, role, status, proj ->
                                 viewModel.approveUserWithRole(user, role, status, proj)
                             },
+                            onNewProjectClick = { showNewProjectDialog = true },
                             onCheckUpdates = {
                                 dismissedOptionalUpdate = false
                                 viewModel.checkForUpdates()

@@ -236,7 +236,18 @@ class ErpRepository(
                         pushedCount += upserts.size
                     }
                     is SyncResult.Error -> {
-                        return SyncResult.Error("Queue flush failed: ${bulkRes.message}")
+                        // Fallback to individual upsert POSTs if script handles upsert but not bulkSync
+                        for (item in upserts) {
+                            when (val singleRes = syncClient.postUpsert(url, item.tabName, item.payloadJson)) {
+                                is SyncResult.Success -> {
+                                    dao.deleteSyncItem(item.queueId)
+                                    pushedCount++
+                                }
+                                is SyncResult.Error -> {
+                                    return SyncResult.Error("Queue flush failed: ${singleRes.message}")
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -268,6 +279,11 @@ class ErpRepository(
                     boq = payload.boqItems,
                     plot = payload.plotLedger
                 )
+                if (payload.projects.isEmpty()) {
+                    settingsStore.setActiveProjectId("")
+                } else if (payload.projects.none { it.projectId == currentSettings.activeProjectId }) {
+                    settingsStore.setActiveProjectId(payload.projects.first().projectId)
+                }
                 val ts = nowStamp()
                 settingsStore.setLastSyncedAt(ts)
                 val msg = if (pushedCount > 0) {
