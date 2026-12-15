@@ -10,7 +10,6 @@ import com.example.data.model.PlotPartnershipEntity
 import com.example.data.model.ProjectEntity
 import com.example.data.model.UserEntity
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -49,9 +48,7 @@ class GoogleSheetsSyncClient {
         .followSslRedirects(true)
         .build()
 
-    val moshi: Moshi = Moshi.Builder()
-        .addLast(KotlinJsonAdapterFactory())
-        .build()
+    val moshi: Moshi = Moshi.Builder().build()
 
     private val plainTextJsonMediaType = "text/plain;charset=utf-8".toMediaType()
 
