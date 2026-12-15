@@ -7,11 +7,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -20,6 +24,7 @@ import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Engineering
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.outlined.Architecture
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Engineering
@@ -57,7 +62,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.data.model.ErpRoles
 import com.example.ui.ErpNavTab
 import com.example.ui.ErpViewModel
 import com.example.ui.components.StickyErpTopBar
@@ -69,18 +73,15 @@ import com.example.ui.screens.LedgerScreen
 import com.example.ui.screens.LoginScreen
 import com.example.ui.screens.MaterialKhataScreen
 import com.example.ui.screens.NewProjectDialog
+import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.SYConstructionErpTheme
-import com.example.ui.theme.TealContainer
-import com.example.ui.theme.TealPrimary
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            SYConstructionErpTheme {
-                SyConstructionErpApp()
-            }
+            SyConstructionErpRoot()
         }
     }
 }
@@ -100,8 +101,29 @@ private val erpNavItems = listOf(
 )
 
 @Composable
-fun SyConstructionErpApp(
+fun SyConstructionErpRoot(
     viewModel: ErpViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val systemDark = isSystemInDarkTheme()
+    val isDarkEffective = when (uiState.settings.themeMode.lowercase()) {
+        "dark" -> true
+        "light" -> false
+        else -> systemDark
+    }
+
+    SYConstructionErpTheme(themeMode = uiState.settings.themeMode) {
+        SyConstructionErpApp(
+            viewModel = viewModel,
+            isDarkEffective = isDarkEffective
+        )
+    }
+}
+
+@Composable
+fun SyConstructionErpApp(
+    viewModel: ErpViewModel,
+    isDarkEffective: Boolean
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -109,6 +131,17 @@ fun SyConstructionErpApp(
     var showAdminSettings by remember { mutableStateOf(false) }
     var showNewProjectDialog by remember { mutableStateOf(false) }
     var dismissedOptionalUpdate by remember { mutableStateOf(false) }
+
+    val openDownloadUrl: () -> Unit = {
+        val url = uiState.appUpdateInfo.downloadUrl.trim()
+        if (url.startsWith("https://")) {
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            } catch (_: Exception) {
+                // Ignore if no browser handler exists
+            }
+        }
+    }
 
     LaunchedEffect(uiState.snackbarMessage) {
         val msg = uiState.snackbarMessage
@@ -120,46 +153,63 @@ fun SyConstructionErpApp(
 
     if (!uiState.isReady) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = TealPrimary)
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
         }
         return
     }
 
+    // Auto-Update Popup driven by Google Sheet App_Config
     val updateInfo = uiState.appUpdateInfo
     if (updateInfo.isForceUpdateRequired || (updateInfo.isUpdateAvailable && !dismissedOptionalUpdate)) {
         AlertDialog(
             onDismissRequest = {
                 if (!updateInfo.isForceUpdateRequired) dismissedOptionalUpdate = true
             },
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.SystemUpdate,
+                    contentDescription = "App Update",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
             title = {
                 Text(
                     text = if (updateInfo.isForceUpdateRequired) {
-                        "Update Required (v${updateInfo.latestVersion})"
+                        "Mandatory Update — v${updateInfo.latestVersion}"
                     } else {
-                        "New Version Available (v${updateInfo.latestVersion})"
+                        "New Update Available — v${updateInfo.latestVersion}"
                     }
                 )
             },
             text = {
-                Text(
-                    text = buildString {
-                        append("Current: v${updateInfo.currentVersion} • Latest: v${updateInfo.latestVersion}\n")
-                        if (updateInfo.releaseNotes.isNotBlank()) {
-                            append("\n${updateInfo.releaseNotes}")
-                        }
+                Column {
+                    Text(
+                        text = "Installed: v${updateInfo.currentVersion} (Build ${updateInfo.versionCode}) → Latest: v${updateInfo.latestVersion}",
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    if (updateInfo.releaseNotes.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = updateInfo.releaseNotes,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
-                )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Tap Download APK to install directly over your current app without losing offline data.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             },
             confirmButton = {
                 if (updateInfo.downloadUrl.startsWith("https://")) {
                     Button(
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(updateInfo.downloadUrl))
-                            context.startActivity(intent)
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = TealPrimary)
+                        onClick = openDownloadUrl,
+                        colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
+                        modifier = Modifier.testTag("auto_update_download_button")
                     ) {
-                        Text("Download Update")
+                        Text("Download Latest APK")
                     }
                 }
             },
@@ -175,20 +225,23 @@ fun SyConstructionErpApp(
 
     val currentUser = uiState.currentUser
     if (currentUser == null) {
-        val adminName = uiState.users.firstOrNull { it.role.equals(ErpRoles.ADMIN, ignoreCase = true) }?.name ?: "Owner"
-        val supName = uiState.users.firstOrNull { it.role.equals(ErpRoles.SITE_SUPERVISOR, ignoreCase = true) }?.name ?: "Supervisor"
         LoginScreen(
-            adminLabel = adminName,
-            supervisorLabel = supName,
-            appVersion = uiState.appUpdateInfo.currentVersion,
+            updateInfo = uiState.appUpdateInfo,
+            isDarkTheme = isDarkEffective,
             isSyncing = uiState.isSyncing,
             lastSyncedAt = uiState.settings.lastSyncedAt,
-            projectCount = uiState.allProjects.size,
             loginError = uiState.loginError,
-            onLoginWithPin = { viewModel.loginWithPin(it) },
-            onQuickDemoLogin = { viewModel.quickDemoLogin(it) },
+            signUpNotice = uiState.signUpNotice,
+            onToggleTheme = { viewModel.toggleThemeMode() },
+            onLoginWithCredentials = { n, p, pin -> viewModel.loginWithCredentials(n, p, pin) },
+            onSignUpUser = { n, p, pin, confirm -> viewModel.signUpUser(n, p, pin, confirm) },
             onSyncNow = { viewModel.syncNow() },
-            onClearError = { viewModel.clearLoginError() }
+            onCheckUpdates = {
+                dismissedOptionalUpdate = false
+                viewModel.checkForUpdates()
+            },
+            onDownloadUpdate = openDownloadUrl,
+            onClearMessages = { viewModel.clearLoginError() }
         )
         return
     }
@@ -210,10 +263,14 @@ fun SyConstructionErpApp(
                     projects = uiState.visibleProjects,
                     isAdmin = uiState.isAdmin,
                     userName = currentUser.name,
+                    userRole = currentUser.role,
+                    pendingUsersCount = uiState.pendingUsers.size,
+                    isDarkTheme = isDarkEffective,
                     isOnline = uiState.isOnline,
                     queuedCount = uiState.queuedSyncCount,
                     isSyncing = uiState.isSyncing,
                     hasGasUrl = uiState.settings.gasWebAppUrl.isNotBlank(),
+                    onToggleTheme = { viewModel.toggleThemeMode() },
                     onSelectProject = { viewModel.switchProject(it) },
                     onNewProjectClick = { showNewProjectDialog = true },
                     onSyncPillClick = {
@@ -232,7 +289,7 @@ fun SyConstructionErpApp(
                     NavigationBar(
                         windowInsets = WindowInsets.navigationBars,
                         containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 3.dp
+                        tonalElevation = 4.dp
                     ) {
                         erpNavItems.forEach { item ->
                             val selected = uiState.selectedTab == item.tab
@@ -259,9 +316,9 @@ fun SyConstructionErpApp(
                                     )
                                 },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = TealPrimary,
-                                    selectedTextColor = TealPrimary,
-                                    indicatorColor = TealContainer
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
                                 ),
                                 modifier = Modifier.testTag("nav_${item.tab.name.lowercase()}")
                             )
@@ -304,7 +361,15 @@ fun SyConstructionErpApp(
                         ErpNavTab.DASHBOARD -> DashboardScreen(
                             uiState = uiState,
                             onApproveEntry = { viewModel.approveLedgerEntry(it) },
-                            onDeleteEntry = { viewModel.deleteLedgerEntry(it) }
+                            onDeleteEntry = { viewModel.deleteLedgerEntry(it) },
+                            onApprovePendingUser = { user, role, status, proj ->
+                                viewModel.approveUserWithRole(user, role, status, proj)
+                            },
+                            onCheckUpdates = {
+                                dismissedOptionalUpdate = false
+                                viewModel.checkForUpdates()
+                            },
+                            onDownloadUpdate = openDownloadUrl
                         )
 
                         ErpNavTab.LEDGER -> LedgerScreen(
@@ -357,8 +422,13 @@ fun SyConstructionErpApp(
         AdminSettingsDialog(
             uiState = uiState,
             onDismiss = { showAdminSettings = false },
+            onSetThemeMode = { viewModel.setThemeMode(it) },
             onSaveSyncSettings = { url, auto -> viewModel.saveSyncSettings(url, auto) },
             onSyncNow = { viewModel.syncNow() },
+            onCheckUpdates = {
+                dismissedOptionalUpdate = false
+                viewModel.checkForUpdates()
+            },
             onSaveUser = { id, name, phone, role, pin, proj, status ->
                 viewModel.saveUser(id, name, phone, role, pin, proj, status)
             },

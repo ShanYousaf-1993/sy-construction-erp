@@ -19,8 +19,32 @@ object ErpTabs {
 }
 
 object ErpRoles {
+    const val OWNER = "Owner"
     const val ADMIN = "Admin"
     const val SITE_SUPERVISOR = "Site Supervisor"
+    const val ACCOUNTANT = "Accountant"
+
+    val ALL_ROLES = listOf(OWNER, ADMIN, SITE_SUPERVISOR, ACCOUNTANT)
+
+    fun isPrivileged(role: String?): Boolean {
+        return role.equals(ADMIN, ignoreCase = true) || role.equals(OWNER, ignoreCase = true)
+    }
+}
+
+object ErpUserStatuses {
+    const val ACTIVE = "Active"
+    const val NON_ACTIVE = "Non Active"
+    const val PENDING = "Pending"
+
+    val ALL_STATUSES = listOf(ACTIVE, PENDING, NON_ACTIVE)
+
+    fun isActive(status: String?): Boolean = status.equals(ACTIVE, ignoreCase = true)
+    fun isPending(status: String?): Boolean = status.equals(PENDING, ignoreCase = true)
+}
+
+object ErpReleaseDefaults {
+    const val DEFAULT_APK_DOWNLOAD_URL =
+        "https://github.com/ShanYousaf-1993/sy-construction-erp/releases/download/latest/SY-Construction-ERP.apk"
 }
 
 object ErpConstants {

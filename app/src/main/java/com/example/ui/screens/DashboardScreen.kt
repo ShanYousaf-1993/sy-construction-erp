@@ -22,8 +22,10 @@ import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.HowToReg
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -34,12 +36,18 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -48,9 +56,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.CashExpenseEntity
+import com.example.data.model.ErpRoles
+import com.example.data.model.ErpUserStatuses
 import com.example.data.model.PkrFormatter
+import com.example.data.model.UserEntity
 import com.example.ui.ErpUiState
+import com.example.ui.components.AppVersionFooterCard
 import com.example.ui.components.BilingualSectionHeader
+import com.example.ui.components.ErpDropdownField
 import com.example.ui.components.MonoPkrText
 import com.example.ui.components.StatusPill
 import com.example.ui.theme.BankBg
@@ -58,19 +71,25 @@ import com.example.ui.theme.BankBlue
 import com.example.ui.theme.CategoryPalette
 import com.example.ui.theme.DeficitBg
 import com.example.ui.theme.DeficitRed
+import com.example.ui.theme.GoldHighlight
 import com.example.ui.theme.MonoFontFamily
+import com.example.ui.theme.NavyAccent
+import com.example.ui.theme.NavyDeep
+import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.PendingAmber
 import com.example.ui.theme.PendingBg
 import com.example.ui.theme.SurplusBg
 import com.example.ui.theme.SurplusGreen
-import com.example.ui.theme.TealPrimary
 import java.util.Locale
 
 @Composable
 fun DashboardScreen(
     uiState: ErpUiState,
     onApproveEntry: (CashExpenseEntity) -> Unit,
-    onDeleteEntry: (String) -> Unit
+    onDeleteEntry: (String) -> Unit,
+    onApprovePendingUser: (user: UserEntity, role: String, status: String, projectId: String) -> Unit,
+    onCheckUpdates: () -> Unit,
+    onDownloadUpdate: () -> Unit
 ) {
     val project = uiState.activeProject
 
@@ -86,13 +105,13 @@ fun DashboardScreen(
             item {
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -109,6 +128,7 @@ fun DashboardScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         StatusPill(
                             text = project.status,
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -119,73 +139,90 @@ fun DashboardScreen(
             }
         }
 
-        // KPI 3 (Hero): Net Cashflow Balance with Reconciled / Deficit Alert Badge
+        // KPI 3 (Hero): Net Cashflow Balance with Executive Royal Navy / Crimson Gradient
         item {
             val isSurplus = uiState.netCashflow >= 0.0
             Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isSurplus) Color(0xFF0A3F3B) else Color(0xFF7F1D1D)
-                ),
-                shape = RoundedCornerShape(18.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+                shape = RoundedCornerShape(20.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (isSurplus) GoldHighlight.copy(alpha = 0.45f) else DeficitRed.copy(alpha = 0.6f)
+                )
             ) {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .background(
+                            Brush.linearGradient(
+                                colors = if (isSurplus) {
+                                    listOf(NavyDeep, NavyPrimary, NavyAccent)
+                                } else {
+                                    listOf(Color(0xFF450A0A), Color(0xFF7F1D1D), Color(0xFF991B1B))
+                                }
+                            )
+                        )
                         .padding(18.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "Net Cashflow Balance",
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    color = Color.White.copy(alpha = 0.88f)
-                                )
-                            )
-                            Text(
-                                text = "Kul Aamdan minus Kharcha",
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    color = Color.White.copy(alpha = 0.7f)
-                                )
-                            )
-                        }
-                        Surface(
-                            color = if (isSurplus) SurplusBg else DeficitBg,
-                            shape = RoundedCornerShape(999.dp)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = if (isSurplus) Icons.Filled.Verified else Icons.Filled.Warning,
-                                    contentDescription = null,
-                                    tint = if (isSurplus) SurplusGreen else DeficitRed,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
+                            Column {
                                 Text(
-                                    text = if (isSurplus) "RECONCILED / HEALTHY SURPLUS" else "DEFICIT ALERT",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = if (isSurplus) SurplusGreen else DeficitRed
+                                    text = "Net Cashflow Balance",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        color = Color.White.copy(alpha = 0.92f)
+                                    )
+                                )
+                                Text(
+                                    text = "Kul Aamdan minus Kharcha",
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = Color.White.copy(alpha = 0.72f)
+                                    )
                                 )
                             }
+                            Surface(
+                                color = if (isSurplus) SurplusBg else DeficitBg,
+                                shape = RoundedCornerShape(999.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = if (isSurplus) Icons.Filled.Verified else Icons.Filled.Warning,
+                                        contentDescription = null,
+                                        tint = if (isSurplus) SurplusGreen else DeficitRed,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = if (isSurplus) "HEALTHY SURPLUS" else "DEFICIT ALERT",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (isSurplus) SurplusGreen else DeficitRed
+                                    )
+                                }
+                            }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = PkrFormatter.format(uiState.netCashflow),
-                        fontFamily = MonoFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 26.sp,
-                        color = Color.White
-                    )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = PkrFormatter.format(uiState.netCashflow),
+                            fontFamily = MonoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 27.sp,
+                            color = Color.White
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = if (isSurplus) "RECONCILED · Bank + Site Cash Active" else "Action Required · Review Outflows",
+                            style = MaterialTheme.typography.labelSmall.copy(color = GoldHighlight)
+                        )
+                    }
                 }
             }
         }
@@ -234,7 +271,7 @@ fun DashboardScreen(
                 )
                 KpiMiniCard(
                     title = "Cash on Hand",
-                    urdu = "Site Cash / Haath Naqdi",
+                    urdu = "Site Cash / Naqdi",
                     amount = PkrFormatter.format(uiState.cashOnHandBreakdown.net),
                     icon = Icons.Filled.AccountBalanceWallet,
                     accentColor = PendingAmber,
@@ -244,13 +281,13 @@ fun DashboardScreen(
             }
         }
 
-        // Admin Pending Approvals Queue
-        if (uiState.isAdmin && uiState.pendingApprovals.isNotEmpty()) {
+        // Owner/Admin Pending Staff Signups Queue (Role Tagging & Active/Non Active Control)
+        if (uiState.isAdmin && uiState.pendingUsers.isNotEmpty()) {
             item {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = PendingBg),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.5.dp, PendingAmber.copy(alpha = 0.5f))
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.5.dp, GoldHighlight)
                 ) {
                     Column(
                         modifier = Modifier
@@ -259,20 +296,64 @@ fun DashboardScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         BilingualSectionHeader(
-                            title = "Pending Approvals (${uiState.pendingApprovals.size})",
+                            title = "Pending Staff Approvals (${uiState.pendingUsers.size})",
+                            romanUrdu = "Naye Users ko Role Tag aur Active Karein",
+                            trailing = {
+                                StatusPill(
+                                    text = "OWNER ACTION",
+                                    containerColor = PendingBg,
+                                    contentColor = PendingAmber
+                                )
+                            }
+                        )
+
+                        val projectIds = listOf("ALL") + uiState.allProjects.map { it.projectId }
+                        uiState.pendingUsers.forEach { pendingUser ->
+                            PendingUserApprovalRow(
+                                user = pendingUser,
+                                projectIds = projectIds,
+                                onApprove = { role, proj ->
+                                    onApprovePendingUser(pendingUser, role, ErpUserStatuses.ACTIVE, proj)
+                                },
+                                onDeactivate = { role, proj ->
+                                    onApprovePendingUser(pendingUser, role, ErpUserStatuses.NON_ACTIVE, proj)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Admin Pending Expense Approvals Queue
+        if (uiState.isAdmin && uiState.pendingApprovals.isNotEmpty()) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.5.dp, PendingAmber.copy(alpha = 0.65f))
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        BilingualSectionHeader(
+                            title = "Pending Expense Approvals (${uiState.pendingApprovals.size})",
                             romanUrdu = "Supervisor Kharchay ki Manzoori",
                             trailing = {
                                 StatusPill(
-                                    text = "ACTION NEEDED",
-                                    containerColor = PendingAmber,
-                                    contentColor = Color.White
+                                    text = "PENDING",
+                                    containerColor = PendingBg,
+                                    contentColor = PendingAmber
                                 )
                             }
                         )
 
                         uiState.pendingApprovals.forEach { txn ->
                             Surface(
-                                color = MaterialTheme.colorScheme.surface,
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                                 shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                             ) {
@@ -286,7 +367,7 @@ fun DashboardScreen(
                                         Text(
                                             text = "${txn.txnId} · ${txn.category}",
                                             style = MaterialTheme.typography.labelLarge,
-                                            color = TealPrimary
+                                            color = MaterialTheme.colorScheme.primary
                                         )
                                         Text(
                                             text = txn.description,
@@ -428,7 +509,6 @@ fun DashboardScreen(
                         romanUrdu = "Mad-war Kharchay (% Share)"
                     )
 
-                    // Stacked Proportional Bar Chart
                     if (uiState.totalExpenses > 0.0) {
                         Row(
                             modifier = Modifier
@@ -513,7 +593,106 @@ fun DashboardScreen(
             }
         }
 
-        item { Spacer(modifier = Modifier.height(16.dp)) }
+        // Bottom Version & Release Details Footer Card
+        item {
+            AppVersionFooterCard(
+                updateInfo = uiState.appUpdateInfo,
+                isSyncing = uiState.isSyncing,
+                onCheckUpdates = onCheckUpdates,
+                onDownloadUpdate = onDownloadUpdate
+            )
+        }
+
+        item { Spacer(modifier = Modifier.height(14.dp)) }
+    }
+}
+
+@Composable
+private fun PendingUserApprovalRow(
+    user: UserEntity,
+    projectIds: List<String>,
+    onApprove: (role: String, projectId: String) -> Unit,
+    onDeactivate: (role: String, projectId: String) -> Unit
+) {
+    var selectedRole by remember(user.userId) { mutableStateOf(user.role.ifBlank { ErpRoles.SITE_SUPERVISOR }) }
+    var selectedProject by remember(user.userId) {
+        mutableStateOf(user.assignedProjectId.ifBlank { projectIds.lastOrNull() ?: "ALL" })
+    }
+
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "${user.name} (${user.userId})",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        text = "Phone: ${user.phone} · Status: Pending",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                StatusPill(text = "PENDING", containerColor = PendingBg, contentColor = PendingAmber)
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ErpDropdownField(
+                    label = "Tag Role",
+                    selectedValue = selectedRole,
+                    options = ErpRoles.ALL_ROLES,
+                    onOptionSelected = {
+                        selectedRole = it
+                        if (ErpRoles.isPrivileged(it)) selectedProject = "ALL"
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                ErpDropdownField(
+                    label = "Project",
+                    selectedValue = selectedProject,
+                    options = projectIds,
+                    onOptionSelected = { selectedProject = it },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = { onApprove(selectedRole, selectedProject) },
+                    colors = ButtonDefaults.buttonColors(containerColor = SurplusGreen),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Filled.HowToReg, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Activate", fontSize = 12.sp)
+                }
+                OutlinedButton(
+                    onClick = { onDeactivate(selectedRole, selectedProject) },
+                    border = BorderStroke(1.dp, DeficitRed),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Filled.Block, contentDescription = null, tint = DeficitRed, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Non Active", color = DeficitRed, fontSize = 12.sp)
+                }
+            }
+        }
     }
 }
 
@@ -534,24 +713,18 @@ private fun KpiMiniCard(
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .background(iconBg, RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .background(iconBg, RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = title,
-                        tint = accentColor,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = accentColor,
+                    modifier = Modifier.size(18.dp)
+                )
             }
             Spacer(modifier = Modifier.height(10.dp))
             Text(
@@ -619,7 +792,7 @@ private fun BreakdownTableRow(
             text = PkrFormatter.formatCompact(net),
             fontFamily = MonoFontFamily,
             fontSize = 11.sp,
-            color = if (net >= 0) TealPrimary else DeficitRed,
+            color = if (net >= 0) MaterialTheme.colorScheme.primary else DeficitRed,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f),
             maxLines = 1

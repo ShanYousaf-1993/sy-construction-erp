@@ -51,6 +51,7 @@ class ErpRepository(
     suspend fun setAutoSync(enabled: Boolean) = settingsStore.setAutoSync(enabled)
     suspend fun setActiveProjectId(projectId: String) = settingsStore.setActiveProjectId(projectId)
     suspend fun setLoggedInUserId(userId: String) = settingsStore.setLoggedInUserId(userId)
+    suspend fun setThemeMode(mode: String) = settingsStore.setThemeMode(mode)
 
     fun validateUrl(url: String): String? = syncClient.validateWebAppUrl(url)
 

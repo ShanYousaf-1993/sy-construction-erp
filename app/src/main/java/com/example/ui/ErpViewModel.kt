@@ -11,7 +11,9 @@ import com.example.data.model.AppConfigEntity
 import com.example.data.model.BoqItemEntity
 import com.example.data.model.CashExpenseEntity
 import com.example.data.model.ErpConstants
+import com.example.data.model.ErpReleaseDefaults
 import com.example.data.model.ErpRoles
+import com.example.data.model.ErpUserStatuses
 import com.example.data.model.LaborLogEntity
 import com.example.data.model.MaterialKhataEntity
 import com.example.data.model.PlotPartnershipEntity
@@ -61,11 +63,12 @@ data class ComputedBoqItem(
 
 data class AppUpdateInfo(
     val currentVersion: String = BuildConfig.VERSION_NAME,
+    val versionCode: Int = BuildConfig.VERSION_CODE,
     val latestVersion: String = BuildConfig.VERSION_NAME,
     val minSupportedVersion: String = BuildConfig.VERSION_NAME,
     val forceUpdateFlag: Boolean = false,
     val releaseNotes: String = "",
-    val downloadUrl: String = "",
+    val downloadUrl: String = ErpReleaseDefaults.DEFAULT_APK_DOWNLOAD_URL,
     val lastUpdated: String = "",
     val isUpdateAvailable: Boolean = false,
     val isForceUpdateRequired: Boolean = false
@@ -79,6 +82,7 @@ data class ErpUiState(
     val allProjects: List<ProjectEntity> = emptyList(),
     val activeProject: ProjectEntity? = null,
     val users: List<UserEntity> = emptyList(),
+    val pendingUsers: List<UserEntity> = emptyList(),
     val appUpdateInfo: AppUpdateInfo = AppUpdateInfo(),
     val projectLedger: List<CashExpenseEntity> = emptyList(),
     val pendingApprovals: List<CashExpenseEntity> = emptyList(),
@@ -107,7 +111,8 @@ data class ErpUiState(
     val isSyncing: Boolean = false,
     val selectedTab: ErpNavTab = ErpNavTab.DASHBOARD,
     val snackbarMessage: String? = null,
-    val loginError: String? = null
+    val loginError: String? = null,
+    val signUpNotice: String? = null
 )
 
 class ErpViewModel(application: Application) : AndroidViewModel(application) {
@@ -121,6 +126,7 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
     private val _isSyncing = MutableStateFlow(false)
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     private val _loginError = MutableStateFlow<String?>(null)
+    private val _signUpNotice = MutableStateFlow<String?>(null)
     private val _isReady = MutableStateFlow(false)
 
     private data class CoreDbBundle(
@@ -145,7 +151,8 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
         val selectedTab: ErpNavTab,
         val isSyncing: Boolean,
         val snackbar: String?,
-        val loginError: String?
+        val loginError: String?,
+        val signUpNotice: String?
     )
 
     private val coreFlow = combine(
@@ -173,17 +180,23 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
         _isReady,
         _selectedTab,
         _isSyncing,
-        _snackbarMessage,
-        _loginError
-    ) { ready, tab, syncing, snack, err ->
-        UiMetaBundle(ready, tab, syncing, snack, err)
+        combine(_snackbarMessage, _loginError, _signUpNotice) { snack, err, notice ->
+            Triple(snack, err, notice)
+        }
+    ) { ready, tab, syncing, msgs ->
+        UiMetaBundle(ready, tab, syncing, msgs.first, msgs.second, msgs.third)
     }
 
     val uiState: StateFlow<ErpUiState> = combine(coreFlow, auxFlow, metaFlow) { core, aux, meta ->
         val currentUser = core.users.firstOrNull {
-            it.userId == aux.settings.loggedInUserId && it.status.equals("Active", ignoreCase = true)
+            it.userId == aux.settings.loggedInUserId && ErpUserStatuses.isActive(it.status)
         }
-        val isAdmin = currentUser?.role.equals(ErpRoles.ADMIN, ignoreCase = true)
+        val isAdmin = ErpRoles.isPrivileged(currentUser?.role)
+        val pendingUsers = if (isAdmin) {
+            core.users.filter { ErpUserStatuses.isPending(it.status) }
+        } else {
+            emptyList()
+        }
 
         val visibleProjects = when {
             currentUser == null -> core.projects
@@ -255,13 +268,16 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
         val forceFlag = cfgMap["Force_Update"].equals("true", ignoreCase = true)
         val hasNewer = isVersionGreater(latestVer, BuildConfig.VERSION_NAME)
         val belowMin = isVersionGreater(minVer, BuildConfig.VERSION_NAME)
+        val downloadUrl = cfgMap["APK_Or_PWA_Download_URL"].orEmpty()
+            .ifBlank { ErpReleaseDefaults.DEFAULT_APK_DOWNLOAD_URL }
         val appUpdateInfo = AppUpdateInfo(
             currentVersion = BuildConfig.VERSION_NAME,
+            versionCode = BuildConfig.VERSION_CODE,
             latestVersion = latestVer,
             minSupportedVersion = minVer,
             forceUpdateFlag = forceFlag,
             releaseNotes = cfgMap["Release_Notes"].orEmpty(),
-            downloadUrl = cfgMap["APK_Or_PWA_Download_URL"].orEmpty(),
+            downloadUrl = downloadUrl,
             lastUpdated = cfgMap["Last_Updated"].orEmpty(),
             isUpdateAvailable = hasNewer,
             isForceUpdateRequired = belowMin || (forceFlag && hasNewer)
@@ -275,6 +291,7 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
             allProjects = core.projects,
             activeProject = activeProject,
             users = core.users,
+            pendingUsers = pendingUsers,
             appUpdateInfo = appUpdateInfo,
             projectLedger = projectLedger,
             pendingApprovals = pendingApprovals,
@@ -300,7 +317,8 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
             isSyncing = meta.isSyncing,
             selectedTab = meta.selectedTab,
             snackbarMessage = meta.snackbar,
-            loginError = meta.loginError
+            loginError = meta.loginError,
+            signUpNotice = meta.signUpNotice
         )
     }.stateIn(
         scope = viewModelScope,
@@ -346,37 +364,155 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearLoginError() {
         _loginError.value = null
+        _signUpNotice.value = null
     }
 
-    fun loginWithPin(pin: String) {
-        val cleaned = pin.trim()
-        if (cleaned.length < 4) {
-            _loginError.value = "Enter your 4-digit PIN"
+    fun toggleThemeMode() {
+        val current = uiState.value.settings.themeMode
+        val next = if (current == "dark") "light" else "dark"
+        setThemeMode(next)
+    }
+
+    fun setThemeMode(mode: String) {
+        viewModelScope.launch {
+            repository.setThemeMode(mode)
+        }
+    }
+
+    private fun normalizePhone(raw: String): String {
+        val digits = raw.filter { it.isDigit() }
+        return when {
+            digits.startsWith("92") && digits.length >= 12 -> digits.takeLast(10)
+            digits.startsWith("0") && digits.length >= 11 -> digits.takeLast(10)
+            digits.length > 10 -> digits.takeLast(10)
+            else -> digits
+        }
+    }
+
+    /**
+     * Authenticates both Admin/Owner and Site Staff using Name + Phone Number + PIN Code
+     * strictly verified against the Google Sheet Users table (Status must be Active).
+     */
+    fun loginWithCredentials(name: String, phone: String, pin: String) {
+        val cleanName = name.trim()
+        val cleanPhone = normalizePhone(phone)
+        val cleanPin = pin.trim()
+
+        if (cleanName.length < 2) {
+            _loginError.value = "Apna poora naam darj karein (Enter your full name)."
             return
         }
-        val matched = uiState.value.users.firstOrNull {
-            it.pin == cleaned && it.status.equals("Active", ignoreCase = true)
+        if (cleanPhone.length < 10) {
+            _loginError.value = "Sahi mobile number darj karein (e.g. 03234817434)."
+            return
         }
+        if (cleanPin.length < 4) {
+            _loginError.value = "Apna 4-digit PIN code darj karein."
+            return
+        }
+
+        val matched = uiState.value.users.firstOrNull { user ->
+            normalizePhone(user.phone) == cleanPhone &&
+                user.pin.trim() == cleanPin &&
+                user.name.trim().equals(cleanName, ignoreCase = true)
+        }
+
         if (matched == null) {
-            _loginError.value = "Invalid PIN or Inactive User. Check Users tab in Google Sheet."
+            _loginError.value = "Invalid Name, Number, or PIN. Sheet ke Users tab ke mutabiq details check karein."
             return
         }
+
+        if (ErpUserStatuses.isPending(matched.status)) {
+            _loginError.value = "Account Pending Approval — Owner/Admin ne abhi aapka account Active nahi kiya."
+            return
+        }
+
+        if (!ErpUserStatuses.isActive(matched.status)) {
+            _loginError.value = "Account Non Active — Admin ne aapka access band kiya hua hai."
+            return
+        }
+
         viewModelScope.launch {
             _loginError.value = null
+            _signUpNotice.value = null
             repository.setLoggedInUserId(matched.userId)
-            if (!matched.assignedProjectId.equals("ALL", ignoreCase = true)) {
+            if (!ErpRoles.isPrivileged(matched.role) &&
+                !matched.assignedProjectId.equals("ALL", ignoreCase = true) &&
+                matched.assignedProjectId.isNotBlank()
+            ) {
                 repository.setActiveProjectId(matched.assignedProjectId)
             }
             _selectedTab.value = ErpNavTab.DASHBOARD
         }
     }
 
-    fun quickDemoLogin(role: String) {
-        val target = uiState.value.users.firstOrNull {
-            it.role.equals(role, ignoreCase = true) && it.status.equals("Active", ignoreCase = true)
+    /**
+     * Registers a new team member with Name, Phone Number, and PIN Code.
+     * Saved to Google Sheet Users tab with Status = "Pending" until Owner/Admin tags Role & activates.
+     */
+    fun signUpUser(name: String, phone: String, pin: String, confirmPin: String) {
+        val cleanName = name.trim()
+        val cleanPhone = normalizePhone(phone)
+        val cleanPin = pin.trim()
+
+        if (cleanName.length < 2) {
+            _loginError.value = "Apna poora naam likhein (Enter full name)."
+            return
         }
-        if (target != null) {
-            loginWithPin(target.pin)
+        if (cleanPhone.length < 10) {
+            _loginError.value = "Valid Pakistani mobile number darj karein (10-11 digits)."
+            return
+        }
+        if (cleanPin.length < 4) {
+            _loginError.value = "Kam az kam 4-digit PIN set karein."
+            return
+        }
+        if (cleanPin != confirmPin.trim()) {
+            _loginError.value = "PIN aur Confirm PIN match nahi kar rahe."
+            return
+        }
+
+        val duplicate = uiState.value.users.firstOrNull {
+            normalizePhone(it.phone) == cleanPhone
+        }
+        if (duplicate != null) {
+            _loginError.value = "Yeh phone number pehle se registered hai (${duplicate.status}). Login tab use karein."
+            return
+        }
+
+        viewModelScope.launch {
+            _loginError.value = null
+            val formattedPhone = if (cleanPhone.length == 10 && cleanPhone.startsWith("3")) {
+                "0$cleanPhone"
+            } else {
+                phone.trim()
+            }
+            val newId = nextId("USR", uiState.value.users.map { it.userId }, 1, 3)
+            val newUser = UserEntity(
+                userId = newId,
+                name = cleanName,
+                phone = formattedPhone,
+                role = ErpRoles.SITE_SUPERVISOR,
+                pin = cleanPin,
+                assignedProjectId = uiState.value.allProjects.firstOrNull()?.projectId ?: "PRJ-001",
+                status = ErpUserStatuses.PENDING
+            )
+            repository.upsertUser(newUser)
+            _signUpNotice.value =
+                "Account Created ($newId)! Status: Pending. Owner/Admin aapka Role tag kar ke Status 'Active' karein ge, phir aap Login kar sakte hain."
+        }
+    }
+
+    fun approveUserWithRole(user: UserEntity, role: String, status: String, assignedProjectId: String) {
+        if (!uiState.value.isAdmin) return
+        viewModelScope.launch {
+            val updated = user.copy(
+                role = role,
+                status = status,
+                assignedProjectId = if (ErpRoles.isPrivileged(role)) "ALL" else assignedProjectId
+            )
+            val msg = repository.upsertUser(updated)
+            _snackbarMessage.value = "${user.name} -> $role ($status) · $msg"
         }
     }
 
@@ -384,6 +520,25 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.setLoggedInUserId("")
             _selectedTab.value = ErpNavTab.DASHBOARD
+        }
+    }
+
+    fun checkForUpdates() {
+        if (_isSyncing.value) return
+        viewModelScope.launch {
+            _isSyncing.value = true
+            when (val res = repository.syncNow()) {
+                is SyncResult.Success -> {
+                    val info = uiState.value.appUpdateInfo
+                    _snackbarMessage.value = if (info.isUpdateAvailable) {
+                        "New version v${info.latestVersion} available!"
+                    } else {
+                        "You are on the latest version (v${info.currentVersion})"
+                    }
+                }
+                is SyncResult.Error -> _snackbarMessage.value = res.message
+            }
+            _isSyncing.value = false
         }
     }
 
@@ -487,7 +642,7 @@ class ErpViewModel(application: Application) : AndroidViewModel(application) {
                 phone = phone.trim(),
                 role = role,
                 pin = pin.trim(),
-                assignedProjectId = if (role == ErpRoles.ADMIN) "ALL" else assignedProjectId,
+                assignedProjectId = if (ErpRoles.isPrivileged(role)) "ALL" else assignedProjectId,
                 status = status
             )
             val msg = repository.upsertUser(user)

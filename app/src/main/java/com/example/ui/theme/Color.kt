@@ -2,60 +2,68 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Structural Teal Brand Palette (High Contrast for Outdoor Construction Sites)
-val TealPrimary = Color(0xFF0F766E)
-val TealDark = Color(0xFF0B5550)
-val TealLight = Color(0xFFCCFBF1)
-val TealContainer = Color(0xFFD6F5F0)
-val OnTealContainer = Color(0xFF063D39)
+// Executive Royal Navy + Burnished Construction Gold Palette
+val NavyPrimary = Color(0xFF0F2942)
+val NavyDeep = Color(0xFF081B2E)
+val NavyAccent = Color(0xFF1E4E79)
+val NavyContainer = Color(0xFFDCEAFB)
+val OnNavyContainer = Color(0xFF07213B)
 
-// Warm Construction Gold / Amber Accent
+// Keep aliases so all screens seamlessly inherit the upgraded Royal Navy brand
+val TealPrimary = NavyPrimary
+val TealDark = NavyDeep
+val TealLight = Color(0xFFBAE6FD)
+val TealContainer = NavyContainer
+val OnTealContainer = OnNavyContainer
+
+// Burnished Construction Gold / Amber Accent
 val AmberSecondary = Color(0xFFD97706)
+val GoldHighlight = Color(0xFFF59E0B)
 val AmberContainer = Color(0xFFFEF3C7)
 val OnAmberContainer = Color(0xFF78350F)
 
-// Slate Blueprint Neutral Surfaces
-val ConcreteBg = Color(0xFFF1F5F9)
+// High-Contrast Daylight Surfaces (Light Mode)
+val ConcreteBg = Color(0xFFF3F6FA)
 val CardWhite = Color(0xFFFFFFFF)
 val SlateSurfaceVariant = Color(0xFFE2E8F0)
-val InkCharcoal = Color(0xFF0F172A)
+val InkCharcoal = Color(0xFF0B1320)
 val SlateMuted = Color(0xFF475569)
 val SlateOutline = Color(0xFFCBD5E1)
 
-// Semantic Financial Colors (High Contrast Outdoor Readability)
-val SurplusGreen = Color(0xFF047857)
+// Semantic Financial Colors
+val SurplusGreen = Color(0xFF059669)
 val SurplusBg = Color(0xFFECFDF5)
-val DeficitRed = Color(0xFFB91C1C)
+val DeficitRed = Color(0xFFDC2626)
 val DeficitBg = Color(0xFFFEF2F2)
-val PendingAmber = Color(0xFFB45309)
+val PendingAmber = Color(0xFFD97706)
 val PendingBg = Color(0xFFFFFBEB)
-val BankBlue = Color(0xFF1D4ED8)
+val BankBlue = Color(0xFF2563EB)
 val BankBg = Color(0xFFEFF6FF)
 
-// Dark Mode Palette
-val DarkTealPrimary = Color(0xFF2DD4BF)
-val DarkOnTeal = Color(0xFF042F2E)
-val DarkTealContainer = Color(0xFF115E59)
+// Executive Obsidian Blueprint Surfaces (Dark Mode)
+val DarkPrimaryAccent = Color(0xFF38BDF8)
+val DarkOnPrimary = Color(0xFF041C2C)
+val DarkPrimaryContainer = Color(0xFF12324F)
 val DarkAmber = Color(0xFFFBBF24)
-val DarkBg = Color(0xFF0B1316)
-val DarkSurface = Color(0xFF132024)
-val DarkSurfaceVariant = Color(0xFF1E3036)
+val DarkBg = Color(0xFF070E17)
+val DarkSurface = Color(0xFF0F1C2C)
+val DarkSurfaceVariant = Color(0xFF1A2B40)
 val DarkInk = Color(0xFFF1F5F9)
 val DarkMuted = Color(0xFF94A3B8)
-val DarkOutline = Color(0xFF334155)
+val DarkOutline = Color(0xFF293F59)
 
-// 12 Construction Category Chart Colors
+// 12 Construction Category Chart Colors (Vibrant & Distinguishable in Light + Dark)
 val CategoryPalette = listOf(
-    Color(0xFF0F766E), // 1. Cement & Concrete
-    Color(0xFF1D4ED8), // 2. Steel / Saria
-    Color(0xFFC2410C), // 3. Bricks / Awwal Eintein
-    Color(0xFFD97706), // 4. Sand / Rait
-    Color(0xFF475569), // 5. Crush / Bajri
-    Color(0xFF047857), // 6. Labor / Mistri & Mazdoor
-    Color(0xFF7C3AED), // 7. Contractor / Thekedar
-    Color(0xFF0284C7), // 8. Electrical & Plumbing
-    Color(0xFFBE185D), // 9. Woodwork & Marble/Tiles
-    Color(0xFF65A30D), // 10. Transport & Cartage
-    Color(0xFF9333EA), // 11. Commission / Registry & Legal
-    Color(0xFF64748B)  // 12. Others
+    Color(0xFF0EA5E9), // 1. Cement & Concrete
+    Color(0xFF2563EB), // 2. Steel / Saria
+    Color(0xFFEA580C), // 3. Bricks / Awwal Eintein
+    Color(0xFFF59E0B), // 4. Sand / Rait
+    Color(0xFF64748B), // 5. Crush / Bajri
+    Color(0xFF10B981), // 6. Labor / Mistri & Mazdoor
+    Color(0xFF8B5CF6), // 7. Contractor / Thekedar
+    Color(0xFF06B6D4), // 8. Electrical & Plumbing
+    Color(0xFFEC4899), // 9. Woodwork & Marble/Tiles
+    Color(0xFF84CC16), // 10. Transport & Cartage
+    Color(0xFFA855F7), // 11. Commission / Registry & Legal
+    Color(0xFF94A3B8)  // 12. Others
 )

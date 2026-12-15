@@ -11,18 +11,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 private val LightColorScheme = lightColorScheme(
-    primary = TealPrimary,
+    primary = NavyPrimary,
     onPrimary = Color.White,
-    primaryContainer = TealContainer,
-    onPrimaryContainer = OnTealContainer,
+    primaryContainer = NavyContainer,
+    onPrimaryContainer = OnNavyContainer,
     secondary = AmberSecondary,
     onSecondary = Color.White,
     secondaryContainer = AmberContainer,
     onSecondaryContainer = OnAmberContainer,
-    tertiary = BankBlue,
+    tertiary = SurplusGreen,
     onTertiary = Color.White,
-    tertiaryContainer = BankBg,
-    onTertiaryContainer = BankBlue,
+    tertiaryContainer = SurplusBg,
+    onTertiaryContainer = SurplusGreen,
     background = ConcreteBg,
     onBackground = InkCharcoal,
     surface = CardWhite,
@@ -37,16 +37,18 @@ private val LightColorScheme = lightColorScheme(
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = DarkTealPrimary,
-    onPrimary = DarkOnTeal,
-    primaryContainer = DarkTealContainer,
+    primary = DarkPrimaryAccent,
+    onPrimary = DarkOnPrimary,
+    primaryContainer = DarkPrimaryContainer,
     onPrimaryContainer = TealLight,
     secondary = DarkAmber,
     onSecondary = OnAmberContainer,
     secondaryContainer = Color(0xFF451A03),
     onSecondaryContainer = AmberContainer,
-    tertiary = Color(0xFF60A5FA),
-    onTertiary = Color(0xFF0F172A),
+    tertiary = Color(0xFF34D399),
+    onTertiary = Color(0xFF042F2E),
+    tertiaryContainer = Color(0xFF064E3B),
+    onTertiaryContainer = Color(0xFFA7F3D0),
     background = DarkBg,
     onBackground = DarkInk,
     surface = DarkSurface,
@@ -61,17 +63,22 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 val ErpShapes = Shapes(
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(20.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable
 fun SYConstructionErpTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    themeMode: String = "system",
     content: @Composable () -> Unit
 ) {
+    val darkTheme = when (themeMode.lowercase()) {
+        "dark" -> true
+        "light" -> false
+        else -> isSystemInDarkTheme()
+    }
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
     MaterialTheme(

@@ -29,6 +29,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -48,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.ErpConstants
 import com.example.data.model.ErpRoles
+import com.example.data.model.ErpUserStatuses
 import com.example.data.model.PkrFormatter
 import com.example.data.model.UserEntity
 import com.example.ui.ErpUiState
@@ -62,8 +66,10 @@ import com.example.ui.theme.TealPrimary
 fun AdminSettingsDialog(
     uiState: ErpUiState,
     onDismiss: () -> Unit,
+    onSetThemeMode: (String) -> Unit,
     onSaveSyncSettings: (String, Boolean) -> Unit,
     onSyncNow: () -> Unit,
+    onCheckUpdates: () -> Unit,
     onSaveUser: (
         existingId: String?,
         name: String,
@@ -88,9 +94,9 @@ fun AdminSettingsDialog(
         onDismissRequest = onDismiss,
         title = {
             Column {
-                Text("Admin Settings & Sync", style = MaterialTheme.typography.titleLarge)
+                Text("Owner & Admin Settings", style = MaterialTheme.typography.titleLarge)
                 Text(
-                    text = "Google Sheets Two-Way Sync & Team Management",
+                    text = "Dual Mode Theme · Google Sheets Sync · Role & Status Control",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -103,11 +109,31 @@ fun AdminSettingsDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // Dual Mode Appearance
+                Text(
+                    text = "App Theme / Dual Mode",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    listOf("light" to "Light", "dark" to "Dark", "system" to "Auto").forEachIndexed { idx, (key, label) ->
+                        SegmentedButton(
+                            selected = uiState.settings.themeMode.equals(key, ignoreCase = true),
+                            onClick = { onSetThemeMode(key) },
+                            shape = SegmentedButtonDefaults.itemShape(idx, 3)
+                        ) {
+                            Text(label)
+                        }
+                    }
+                }
+
+                HorizontalDivider()
+
                 // Google Apps Script Sync Section
                 Text(
                     text = "Google Apps Script Web App URL",
                     style = MaterialTheme.typography.titleSmall,
-                    color = TealPrimary
+                    color = MaterialTheme.colorScheme.primary
                 )
                 OutlinedTextField(
                     value = gasUrl,
@@ -269,6 +295,29 @@ fun AdminSettingsDialog(
                         }
                     }
                 }
+                HorizontalDivider()
+
+                // App Version & Update Check
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Version v${uiState.appUpdateInfo.currentVersion} (Build ${uiState.appUpdateInfo.versionCode})",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            text = "Sheet Latest: v${uiState.appUpdateInfo.latestVersion}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    OutlinedButton(onClick = onCheckUpdates, enabled = !uiState.isSyncing) {
+                        Text("Check Update", fontSize = 12.sp)
+                    }
+                }
             }
         },
         confirmButton = {
@@ -305,7 +354,7 @@ private fun UserEditorDialog(
     var role by remember { mutableStateOf(existing?.role ?: ErpRoles.SITE_SUPERVISOR) }
     var pin by remember { mutableStateOf(existing?.pin ?: "") }
     var assignedProject by remember { mutableStateOf(existing?.assignedProjectId ?: projectIds.lastOrNull() ?: "ALL") }
-    var status by remember { mutableStateOf(existing?.status ?: "Active") }
+    var status by remember { mutableStateOf(existing?.status ?: ErpUserStatuses.ACTIVE) }
     var err by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
@@ -328,17 +377,17 @@ private fun UserEditorDialog(
                 OutlinedTextField(
                     value = phone,
                     onValueChange = { phone = it },
-                    label = { Text("Phone (e.g. 0300-1234567)") },
+                    label = { Text("Phone (e.g. 03234817434)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 ErpDropdownField(
-                    label = "Role",
+                    label = "Role (Owner / Admin / Supervisor)",
                     selectedValue = role,
-                    options = listOf(ErpRoles.ADMIN, ErpRoles.SITE_SUPERVISOR),
+                    options = ErpRoles.ALL_ROLES,
                     onOptionSelected = {
                         role = it
-                        if (it == ErpRoles.ADMIN) assignedProject = "ALL"
+                        if (ErpRoles.isPrivileged(it)) assignedProject = "ALL"
                     }
                 )
                 OutlinedTextField(
@@ -356,9 +405,9 @@ private fun UserEditorDialog(
                     onOptionSelected = { assignedProject = it }
                 )
                 ErpDropdownField(
-                    label = "Status",
+                    label = "Account Status",
                     selectedValue = status,
-                    options = listOf("Active", "Inactive"),
+                    options = ErpUserStatuses.ALL_STATUSES,
                     onOptionSelected = { status = it }
                 )
                 if (err != null) Text(err!!, color = DeficitRed, style = MaterialTheme.typography.bodySmall)

@@ -2,15 +2,19 @@ package com.example.data.model
 
 object StarterData {
     val appConfig = listOf(
-        AppConfigEntity("Latest_Version", "1.0.0", "Latest available app version"),
+        AppConfigEntity("Latest_Version", "1.1.0", "Latest available app version"),
         AppConfigEntity("Min_Supported_Version", "1.0.0", "Minimum app version required to run without forced update"),
         AppConfigEntity("Force_Update", "false", "Set to TRUE to require users to update before continuing"),
         AppConfigEntity(
             "Release_Notes",
-            "Initial release of SY Construction & Real Estate ERP with offline sync, Material Khata, Labor Hazri, BOQ, and Cashflow Dashboard.",
+            "v1.1.0: Name + Phone + PIN Login & Sign Up with Owner Approval, Dual Mode (Light/Dark) Royal Navy & Gold UI, and Auto-Update Manager.",
             "Summary of changes in the latest release"
         ),
-        AppConfigEntity("APK_Or_PWA_Download_URL", "", "Admin updates this URL when publishing a new APK or PWA build"),
+        AppConfigEntity(
+            "APK_Or_PWA_Download_URL",
+            ErpReleaseDefaults.DEFAULT_APK_DOWNLOAD_URL,
+            "Admin updates this URL when publishing a new APK or PWA build"
+        ),
         AppConfigEntity("Last_Updated", "2026-12-14", "Date of the last configuration update (YYYY-MM-DD)")
     )
 

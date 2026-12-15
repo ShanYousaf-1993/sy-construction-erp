@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,8 +24,17 @@ import androidx.compose.material.icons.filled.Apartment
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -35,6 +45,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -53,15 +65,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.ProjectEntity
+import com.example.ui.AppUpdateInfo
 import com.example.ui.theme.DeficitBg
 import com.example.ui.theme.DeficitRed
+import com.example.ui.theme.GoldHighlight
 import com.example.ui.theme.MonoFontFamily
+import com.example.ui.theme.NavyAccent
+import com.example.ui.theme.NavyDeep
+import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.PendingAmber
 import com.example.ui.theme.PendingBg
 import com.example.ui.theme.SurplusBg
 import com.example.ui.theme.SurplusGreen
-import com.example.ui.theme.TealDark
-import com.example.ui.theme.TealPrimary
 
 @Composable
 fun StickyErpTopBar(
@@ -69,10 +84,14 @@ fun StickyErpTopBar(
     projects: List<ProjectEntity>,
     isAdmin: Boolean,
     userName: String,
+    userRole: String,
+    pendingUsersCount: Int,
+    isDarkTheme: Boolean,
     isOnline: Boolean,
     queuedCount: Int,
     isSyncing: Boolean,
     hasGasUrl: Boolean,
+    onToggleTheme: () -> Unit,
     onSelectProject: (String) -> Unit,
     onNewProjectClick: () -> Unit,
     onSyncPillClick: () -> Unit,
@@ -81,10 +100,14 @@ fun StickyErpTopBar(
 ) {
     var projectMenuExpanded by remember { mutableStateOf(false) }
 
-    Surface(
-        color = TealPrimary,
-        contentColor = Color.White,
-        shadowElevation = 4.dp
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.horizontalGradient(
+                    colors = listOf(NavyDeep, NavyPrimary, NavyAccent)
+                )
+            )
     ) {
         Column(
             modifier = Modifier
@@ -92,7 +115,7 @@ fun StickyErpTopBar(
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
-            // Top Brand Row + Sync Pill + Actions
+            // Top Brand Row + Theme Toggle + Settings + Logout
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -109,9 +132,9 @@ fun StickyErpTopBar(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "$userName • ${if (isAdmin) "Admin / Owner" else "Site Supervisor"}",
+                        text = "$userName • $userRole",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            color = Color.White.copy(alpha = 0.84f)
+                            color = GoldHighlight
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -119,16 +142,36 @@ fun StickyErpTopBar(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onToggleTheme,
+                        modifier = Modifier.testTag("theme_toggle_button")
+                    ) {
+                        Icon(
+                            imageVector = if (isDarkTheme) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                            contentDescription = "Switch Light or Dark Mode",
+                            tint = GoldHighlight
+                        )
+                    }
                     if (isAdmin) {
                         IconButton(
                             onClick = onSettingsClick,
                             modifier = Modifier.testTag("admin_settings_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Settings,
-                                contentDescription = "Admin Settings & Google Sheets Sync",
-                                tint = Color.White
-                            )
+                            BadgedBox(
+                                badge = {
+                                    if (pendingUsersCount > 0) {
+                                        Badge(containerColor = GoldHighlight, contentColor = NavyDeep) {
+                                            Text(pendingUsersCount.toString())
+                                        }
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Settings,
+                                    contentDescription = "Admin Settings & User Approvals",
+                                    tint = Color.White
+                                )
+                            }
                         }
                     }
                     IconButton(
@@ -154,12 +197,12 @@ fun StickyErpTopBar(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     Surface(
-                        color = TealDark,
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
+                        color = Color.White.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable(enabled = projects.size > 1 || isAdmin) {
                                 projectMenuExpanded = true
                             }
@@ -174,7 +217,7 @@ fun StickyErpTopBar(
                             Icon(
                                 imageVector = Icons.Filled.Apartment,
                                 contentDescription = "Active Project",
-                                tint = Color(0xFFFBBF24),
+                                tint = GoldHighlight,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -233,13 +276,13 @@ fun StickyErpTopBar(
                                         Icon(
                                             imageVector = Icons.Filled.AddBusiness,
                                             contentDescription = "New Project",
-                                            tint = TealPrimary,
+                                            tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = "+ New Project (Naya Project)",
-                                            color = TealPrimary,
+                                            color = MaterialTheme.colorScheme.primary,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
@@ -319,6 +362,105 @@ fun StickyErpTopBar(
                             ),
                             maxLines = 1
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AppVersionFooterCard(
+    updateInfo: AppUpdateInfo,
+    isSyncing: Boolean,
+    onCheckUpdates: () -> Unit,
+    onDownloadUpdate: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (updateInfo.isUpdateAvailable) {
+                GoldHighlight
+            } else {
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+            }
+        ),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.SystemUpdate,
+                        contentDescription = "App Version",
+                        tint = if (updateInfo.isUpdateAvailable) GoldHighlight else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = "SY Construction ERP · v${updateInfo.currentVersion} (Build ${updateInfo.versionCode})",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            text = "Latest Sheet Version: v${updateInfo.latestVersion}" +
+                                if (updateInfo.lastUpdated.isNotBlank()) " · Updated ${updateInfo.lastUpdated}" else "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                StatusPill(
+                    text = if (updateInfo.isUpdateAvailable) "UPDATE" else "UP TO DATE",
+                    containerColor = if (updateInfo.isUpdateAvailable) PendingBg else SurplusBg,
+                    contentColor = if (updateInfo.isUpdateAvailable) PendingAmber else SurplusGreen
+                )
+            }
+
+            if (updateInfo.releaseNotes.isNotBlank()) {
+                Text(
+                    text = "Release Notes: ${updateInfo.releaseNotes}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onCheckUpdates,
+                    enabled = !isSyncing,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("check_updates_button")
+                ) {
+                    Text(if (isSyncing) "Checking..." else "Check Updates", fontSize = 12.sp)
+                }
+                if (updateInfo.isUpdateAvailable && updateInfo.downloadUrl.startsWith("https://")) {
+                    Button(
+                        onClick = onDownloadUpdate,
+                        colors = ButtonDefaults.buttonColors(containerColor = NavyPrimary),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("download_update_footer_button")
+                    ) {
+                        Text("Download v${updateInfo.latestVersion}", fontSize = 12.sp)
                     }
                 }
             }

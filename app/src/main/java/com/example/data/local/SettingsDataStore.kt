@@ -22,7 +22,8 @@ data class ErpSettings(
     val autoSync: Boolean = true,
     val lastSyncedAt: String = "",
     val activeProjectId: String = "PRJ-001",
-    val loggedInUserId: String = ""
+    val loggedInUserId: String = "",
+    val themeMode: String = "light" // "light", "dark", "system"
 )
 
 class SettingsDataStore(private val context: Context) {
@@ -32,6 +33,7 @@ class SettingsDataStore(private val context: Context) {
         val LAST_SYNCED_AT = stringPreferencesKey("last_synced_at")
         val ACTIVE_PROJECT_ID = stringPreferencesKey("active_project_id")
         val LOGGED_IN_USER_ID = stringPreferencesKey("logged_in_user_id")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 
     val settingsFlow: Flow<ErpSettings> = context.erpSettingsDataStore.data.map { prefs ->
@@ -40,7 +42,8 @@ class SettingsDataStore(private val context: Context) {
             autoSync = prefs[Keys.AUTO_SYNC] ?: true,
             lastSyncedAt = prefs[Keys.LAST_SYNCED_AT] ?: "",
             activeProjectId = prefs[Keys.ACTIVE_PROJECT_ID] ?: "PRJ-001",
-            loggedInUserId = prefs[Keys.LOGGED_IN_USER_ID] ?: ""
+            loggedInUserId = prefs[Keys.LOGGED_IN_USER_ID] ?: "",
+            themeMode = prefs[Keys.THEME_MODE] ?: "light"
         )
     }
 
@@ -62,5 +65,9 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setLoggedInUserId(userId: String) {
         context.erpSettingsDataStore.edit { it[Keys.LOGGED_IN_USER_ID] = userId }
+    }
+
+    suspend fun setThemeMode(mode: String) {
+        context.erpSettingsDataStore.edit { it[Keys.THEME_MODE] = mode }
     }
 }
